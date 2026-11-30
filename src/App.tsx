@@ -12,6 +12,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { FloatingActions } from './components/FloatingActions';
 import { SeoHead } from './components/SeoHead';
+import { BreadcrumbItem, Breadcrumbs } from './components/Breadcrumbs';
 import { HomeView } from './views/HomeView';
 import { ProductsHubView } from './views/ProductsHubView';
 import { ProductDetailView } from './views/ProductDetailView';
@@ -93,6 +94,74 @@ function buildUrl(
   }
   const qs = params.toString();
   return qs ? `${path}?${qs}` : path;
+}
+
+function getBreadcrumbItems(currentPath: string, lang: Language): BreadcrumbItem[] {
+  const homeLabels: Record<Language, string> = {
+    it: 'Home',
+    de: 'Startseite',
+    fr: 'Accueil',
+    en: 'Home',
+  };
+  const homeLabel = homeLabels[lang] || 'Home';
+
+  if (currentPath === '/' || currentPath === '') {
+    return [{ label: homeLabel }];
+  }
+
+  const items: BreadcrumbItem[] = [{ label: homeLabel, path: '/' }];
+
+  if (currentPath === '/prodotti') {
+    items.push({ label: lang === 'de' ? 'Produkte' : lang === 'fr' ? 'Produits' : lang === 'en' ? 'Products' : 'Prodotti' });
+  } else if (currentPath.startsWith('/prodotti/')) {
+    items.push({
+      label: lang === 'de' ? 'Produkte' : lang === 'fr' ? 'Produits' : lang === 'en' ? 'Products' : 'Prodotti',
+      path: '/prodotti',
+    });
+    const slug = currentPath.replace('/prodotti/', '');
+    const project = getProjectBySlug(slug);
+    items.push({ label: project ? project.name : slug });
+  } else if (currentPath === '/lavori') {
+    items.push({ label: lang === 'de' ? 'Projekte' : lang === 'fr' ? 'Projets' : lang === 'en' ? 'Works' : 'Lavori' });
+  } else if (currentPath.startsWith('/lavori/')) {
+    items.push({
+      label: lang === 'de' ? 'Projekte' : lang === 'fr' ? 'Projets' : lang === 'en' ? 'Works' : 'Lavori',
+      path: '/lavori',
+    });
+    const slug = currentPath.replace('/lavori/', '');
+    const project = getProjectBySlug(slug);
+    items.push({ label: project ? project.name : slug });
+  } else if (currentPath === '/servizi') {
+    items.push({ label: lang === 'de' ? 'Leistungen' : lang === 'fr' ? 'Services' : lang === 'en' ? 'Services' : 'Servizi' });
+  } else if (currentPath.startsWith('/servizi/')) {
+    items.push({
+      label: lang === 'de' ? 'Leistungen' : lang === 'fr' ? 'Services' : lang === 'en' ? 'Services' : 'Servizi',
+      path: '/servizi',
+    });
+    const rawSlug = currentPath.replace('/servizi/', '');
+    const cityObj = TICINO_CITIES.find((c) => c.slug === rawSlug);
+    items.push({ label: cityObj ? cityObj.name : rawSlug.replace(/-/g, ' ') });
+  } else if (currentPath === '/chi-siamo') {
+    items.push({ label: lang === 'de' ? 'Über uns' : lang === 'fr' ? 'À propos' : lang === 'en' ? 'About' : 'Chi siamo' });
+  } else if (currentPath === '/contatti') {
+    items.push({ label: lang === 'de' ? 'Kontakt' : lang === 'fr' ? 'Contact' : lang === 'en' ? 'Contact' : 'Contatti' });
+  } else if (currentPath === '/privacy') {
+    items.push({ label: 'Privacy Policy' });
+  } else if (currentPath === '/cookie') {
+    items.push({ label: 'Cookie Preferences' });
+  } else if (currentPath === '/impressum') {
+    items.push({ label: 'Impressum' });
+  } else if (currentPath === '/admin/affiliates') {
+    items.push({ label: 'Admin Console', path: '/admin/affiliates' }, { label: 'Affiliati & Agenti' });
+  } else if (currentPath === '/admin/payouts') {
+    items.push({ label: 'Admin Console', path: '/admin/affiliates' }, { label: 'Payouts & Fatture' });
+  } else if (currentPath === '/affiliate') {
+    items.push({ label: 'Area Agenti CO 418a' });
+  } else {
+    items.push({ label: currentPath.replace('/', '') });
+  }
+
+  return items;
 }
 
 export default function App() {
@@ -374,6 +443,14 @@ export default function App() {
         onNavigate={navigate}
         onChangeLang={handleChangeLang}
       />
+
+      {currentPath !== '/' && !currentPath.startsWith('/admin') && currentPath !== '/affiliate' && (
+        <div className="bg-[#F3F1EC] border-b border-[#E5E2DC] dark:bg-[#0C0A09] dark:border-[#292524] py-2.5 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1280px]">
+            <Breadcrumbs items={getBreadcrumbItems(currentPath, lang)} onNavigate={navigate} />
+          </div>
+        </div>
+      )}
 
       <main id="main" className="flex-1 pt-14 lg:pt-16">
         <Suspense
