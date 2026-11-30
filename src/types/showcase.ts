@@ -138,7 +138,7 @@ export interface CookiePreferences {
 export type LegalMode = 'privacy' | 'cookie' | 'impressum';
 
 export interface SitiTicinoAppItem {
-  id: 'pratiko' | 'rankuplist' | 'swissleadfinder' | 'karepet' | 'demapp';
+  id: string;
   name: string;
   category: LocalizedText;
   url: string;
