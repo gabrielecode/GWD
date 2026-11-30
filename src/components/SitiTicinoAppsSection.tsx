@@ -200,7 +200,7 @@ export function SitiTicinoAppsSection({ lang }: SitiTicinoAppsSectionProps) {
         </div>
 
         <span className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums shrink-0">
-          5 / 5 App · sititicino.ch
+          {SITITICINO_APPS.length} App · sititicino.ch
         </span>
       </div>
 
