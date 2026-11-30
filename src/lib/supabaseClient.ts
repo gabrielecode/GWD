@@ -16,7 +16,7 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
   if (!client) {
     client = createClient(url, anonKey, {
       auth: {
-        persistSession: false,
+        persistSession: true,
         autoRefreshToken: true,
       },
     });

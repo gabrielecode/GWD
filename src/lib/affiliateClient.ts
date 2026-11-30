@@ -28,8 +28,15 @@ export interface SessionInfo {
   affiliateId: string | null;
 }
 
-// Keep Bearer tokens strictly in JS memory (never localStorage/sessionStorage)
-let memoryToken: string | null = null;
+const TOKEN_STORAGE_KEY = 'kreativalab_auth_token';
+
+let memoryToken: string | null = (() => {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+})();
 
 export function getMemoryToken(): string | null {
   return memoryToken;
@@ -37,6 +44,15 @@ export function getMemoryToken(): string | null {
 
 export function setMemoryToken(token: string | null): void {
   memoryToken = token;
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
