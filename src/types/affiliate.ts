@@ -174,6 +174,19 @@ export interface EmailConfigDiagnostic {
   hint?: string | null;
 }
 
+export interface SharedDocument {
+  id: string;
+  title: string;
+  description: string | null;
+  file_name: string;
+  file_type: string;
+  file_size: number;
+  file_data: string;
+  target_affiliate_id: string | null;
+  uploaded_by: string;
+  created_at: string;
+}
+
 export interface AdminOverviewData {
   storage_mode: 'supabase' | 'sqlite';
   kpis: {
@@ -191,6 +204,7 @@ export interface AdminOverviewData {
   customers: ReferralCustomer[];
   sales: ReferralSale[];
   payouts: AffiliatePayout[];
+  documents: SharedDocument[];
   admins?: AdminUserItem[];
   db_permission_error?: DbPermissionDiagnostic | null;
   email_config?: EmailConfigDiagnostic;
@@ -211,4 +225,6 @@ export interface AffiliatePortalData {
   customers: ReferralCustomer[];
   sales: ReferralSale[];
   payouts: AffiliatePayout[];
+  documents: SharedDocument[];
 }
+

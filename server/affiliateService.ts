@@ -17,6 +17,7 @@ import {
   PayoutStatus,
   ReferralCustomer,
   ReferralSale,
+  SharedDocument,
 } from '../src/types/affiliate.js';
 import {
   addDaysIsoDate,
@@ -206,6 +207,19 @@ create table if not exists public.admin_users (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.shared_documents (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  file_name text not null,
+  file_type text not null,
+  file_size integer not null default 0,
+  file_data text not null,
+  target_affiliate_id uuid references public.affiliates(id) on delete cascade,
+  uploaded_by text not null,
+  created_at timestamptz not null default now()
+);
+
 -- 2. Normalizza eventuali utenti in auth.users e assegna claim app_metadata.role = 'admin'
 update auth.users
 set
@@ -220,6 +234,7 @@ where role = 'admin'
 grant usage on schema public to postgres, anon, authenticated, service_role;
 
 grant all privileges on table public.admin_users to postgres, authenticated, service_role;
+grant all privileges on table public.shared_documents to postgres, anon, authenticated, service_role;
 grant all privileges on table public.affiliates to postgres, anon, authenticated, service_role;
 grant all privileges on table public.affiliate_applications to postgres, anon, authenticated, service_role;
 grant all privileges on table public.affiliate_leads to postgres, anon, authenticated, service_role;
@@ -1052,6 +1067,7 @@ async function queryAllSupabaseTables(client: NonNullable<ReturnType<typeof getS
     client.from('referral_customers').select('*').order('created_at', { ascending: false }),
     client.from('referral_sales').select('*').order('created_at', { ascending: false }),
     client.from('affiliate_payouts').select('*').order('period_month', { ascending: false }),
+    client.from('shared_documents').select('*').order('created_at', { ascending: false }),
   ]);
 }
 
@@ -1065,6 +1081,7 @@ async function fetchAllCollections(options?: {
   customers: ReferralCustomer[];
   sales: ReferralSale[];
   payouts: AffiliatePayout[];
+  documents: SharedDocument[];
   db_permission_error?: DbPermissionDiagnostic | null;
 }> {
   const supaCfg = getSupabaseConfig();
@@ -1073,8 +1090,6 @@ async function fetchAllCollections(options?: {
     let results = await queryAllSupabaseTables(primaryClient);
     let firstError = results.find((r) => r.error)?.error ?? null;
 
-    // If primary client hit a permission error (e.g. 42501), try the alternate client
-    // (either user JWT client or base service_role client)
     if (firstError) {
       const alternateClient = supaCfg.isServiceRole
         ? getSupabaseUserClient()
@@ -1103,7 +1118,7 @@ async function fetchAllCollections(options?: {
         };
 
         if (options?.allowPermissionErrorFallback) {
-          const [affRes, appRes, leadRes, custRes, saleRes, payRes] = results;
+          const [affRes, appRes, leadRes, custRes, saleRes, payRes, docRes] = results;
           return {
             storage_mode: 'supabase',
             affiliates: ((affRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as Affiliate[],
@@ -1112,6 +1127,7 @@ async function fetchAllCollections(options?: {
             customers: ((custRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as ReferralCustomer[],
             sales: ((saleRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as ReferralSale[],
             payouts: ((payRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as AffiliatePayout[],
+            documents: ((docRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as SharedDocument[],
             db_permission_error: diagnostic,
           };
         }
@@ -1125,7 +1141,7 @@ async function fetchAllCollections(options?: {
       throw new ServiceError(500, firstError.message);
     }
 
-    const [affRes, appRes, leadRes, custRes, saleRes, payRes] = results;
+    const [affRes, appRes, leadRes, custRes, saleRes, payRes, docRes] = results;
     return {
       storage_mode: 'supabase',
       affiliates: (affRes.data ?? []).map(mapSupabaseNumbers) as Affiliate[],
@@ -1134,6 +1150,7 @@ async function fetchAllCollections(options?: {
       customers: (custRes.data ?? []).map(mapSupabaseNumbers) as ReferralCustomer[],
       sales: (saleRes.data ?? []).map(mapSupabaseNumbers) as ReferralSale[],
       payouts: (payRes.data ?? []).map(mapSupabaseNumbers) as AffiliatePayout[],
+      documents: (docRes.data ?? []).map(mapSupabaseNumbers) as SharedDocument[],
       db_permission_error: null,
     };
   }
@@ -1151,6 +1168,18 @@ async function fetchAllCollections(options?: {
   const payouts = db
     .prepare('SELECT * FROM affiliate_payouts ORDER BY period_month DESC, created_at DESC')
     .all() as unknown as AffiliatePayout[];
+  const documents = (db.prepare('SELECT * FROM shared_documents ORDER BY created_at DESC').all() as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    title: String(r.title),
+    description: r.description ? String(r.description) : null,
+    file_name: String(r.file_name),
+    file_type: String(r.file_type),
+    file_size: Number(r.file_size ?? 0),
+    file_data: String(r.file_data),
+    target_affiliate_id: r.target_affiliate_id ? String(r.target_affiliate_id) : null,
+    uploaded_by: String(r.uploaded_by),
+    created_at: String(r.created_at),
+  })) as SharedDocument[];
 
   return {
     storage_mode: 'sqlite',
@@ -1160,6 +1189,7 @@ async function fetchAllCollections(options?: {
     customers,
     sales,
     payouts,
+    documents,
     db_permission_error: null,
   };
 }
@@ -2823,11 +2853,159 @@ export async function updatePayoutStatus(
   return db.prepare('SELECT * FROM affiliate_payouts WHERE id = ?').get(payoutId) as unknown as AffiliatePayout;
 }
 
+export async function listSharedDocuments(
+  authRole: 'admin' | 'affiliate',
+  affiliateId?: string
+): Promise<SharedDocument[]> {
+  const supa = getSupabaseAdmin();
+  if (supa) {
+    let query = supa.from('shared_documents').select('*').order('created_at', { ascending: false });
+    if (authRole === 'affiliate') {
+      if (affiliateId) {
+        query = query.or(`target_affiliate_id.is.null,target_affiliate_id.eq.${affiliateId}`);
+      } else {
+        query = query.is('target_affiliate_id', null);
+      }
+    }
+    const { data, error } = await query;
+    if (!error && data) {
+      return (data as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as SharedDocument[];
+    }
+  }
+
+  try {
+    const db = getSqliteDb();
+    let rows: Array<Record<string, unknown>>;
+    if (authRole === 'admin') {
+      rows = db.prepare('SELECT * FROM shared_documents ORDER BY created_at DESC').all() as Array<Record<string, unknown>>;
+    } else {
+      rows = db.prepare(
+        'SELECT * FROM shared_documents WHERE target_affiliate_id IS NULL OR target_affiliate_id = ? ORDER BY created_at DESC'
+      ).all(affiliateId || '') as Array<Record<string, unknown>>;
+    }
+    return rows.map((r) => ({
+      id: String(r.id),
+      title: String(r.title),
+      description: r.description ? String(r.description) : null,
+      file_name: String(r.file_name),
+      file_type: String(r.file_type),
+      file_size: Number(r.file_size ?? 0),
+      file_data: String(r.file_data),
+      target_affiliate_id: r.target_affiliate_id ? String(r.target_affiliate_id) : null,
+      uploaded_by: String(r.uploaded_by),
+      created_at: String(r.created_at),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function createSharedDocument(
+  input: {
+    title: string;
+    description?: string | null;
+    file_name: string;
+    file_type: string;
+    file_size: number;
+    file_data: string;
+    target_affiliate_id?: string | null;
+  },
+  uploadedBy: string
+): Promise<SharedDocument> {
+  const title = (input.title || '').trim();
+  if (!title) {
+    throw new ServiceError(400, 'Inserisci il titolo del documento.');
+  }
+  const file_name = (input.file_name || '').trim();
+  const file_data = input.file_data;
+  if (!file_name || !file_data) {
+    throw new ServiceError(400, 'File non valido o dati mancanti.');
+  }
+
+  const id = crypto.randomUUID();
+  const now = nowIso();
+  const doc: SharedDocument = {
+    id,
+    title,
+    description: input.description ? input.description.trim() : null,
+    file_name,
+    file_type: input.file_type || 'application/octet-stream',
+    file_size: Number(input.file_size || 0),
+    file_data,
+    target_affiliate_id: input.target_affiliate_id ? String(input.target_affiliate_id) : null,
+    uploaded_by: uploadedBy,
+    created_at: now,
+  };
+
+  const supa = getSupabaseAdmin();
+  if (supa) {
+    const { error } = await supa.from('shared_documents').insert({
+      id: doc.id,
+      title: doc.title,
+      description: doc.description,
+      file_name: doc.file_name,
+      file_type: doc.file_type,
+      file_size: doc.file_size,
+      file_data: doc.file_data,
+      target_affiliate_id: doc.target_affiliate_id,
+      uploaded_by: doc.uploaded_by,
+      created_at: doc.created_at,
+    });
+    if (error) {
+      throw new ServiceError(500, `Errore salvataggio documento su Supabase: ${error.message}`);
+    }
+  }
+
+  try {
+    const db = getSqliteDb();
+    db.prepare(
+      'INSERT INTO shared_documents (id, title, description, file_name, file_type, file_size, file_data, target_affiliate_id, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(
+      doc.id,
+      doc.title,
+      doc.description,
+      doc.file_name,
+      doc.file_type,
+      doc.file_size,
+      doc.file_data,
+      doc.target_affiliate_id,
+      doc.uploaded_by,
+      doc.created_at
+    );
+  } catch {
+    // ignore if SQLite unavailable
+  }
+
+  return doc;
+}
+
+export async function deleteSharedDocument(documentId: string): Promise<{ deleted_id: string }> {
+  const id = (documentId || '').trim();
+  if (!id) throw new ServiceError(400, 'ID documento non valido.');
+
+  const supa = getSupabaseAdmin();
+  if (supa) {
+    await supa.from('shared_documents').delete().eq('id', id);
+  }
+
+  try {
+    const db = getSqliteDb();
+    db.prepare('DELETE FROM shared_documents WHERE id = ?').run(id);
+  } catch {
+    // ignore if SQLite unavailable
+  }
+
+  return { deleted_id: id };
+}
+
 // ---------- AFFILIATE PORTAL DATA & SELF-SERVICE ----------
 
 export async function getAffiliatePortalData(affiliateId: string): Promise<AffiliatePortalData> {
   await expireStaleLeadsInternal();
-  const data = await fetchAllCollections();
+  const [data, documents] = await Promise.all([
+    fetchAllCollections(),
+    listSharedDocuments('affiliate', affiliateId),
+  ]);
   const affiliate = data.affiliates.find((a) => a.id === affiliateId);
   if (!affiliate) throw new ServiceError(404, 'Profilo agente non trovato.');
 
@@ -2874,6 +3052,7 @@ export async function getAffiliatePortalData(affiliateId: string): Promise<Affil
     customers,
     sales,
     payouts,
+    documents,
   };
 }
 

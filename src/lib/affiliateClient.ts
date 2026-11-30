@@ -11,6 +11,7 @@ import {
   PayoutStatus,
   ReferralCustomer,
   ReferralSale,
+  SharedDocument,
 } from '../types/affiliate';
 import { getSupabaseBrowserClient } from './supabaseClient';
 
@@ -396,6 +397,23 @@ export const affiliateApi = {
     return apiFetch<{ payout: AffiliatePayout }>(`/portal/payouts/${payoutId}/invoice`, {
       method: 'POST',
       body: JSON.stringify(body),
+    });
+  },
+
+  getAdminDocuments(): Promise<{ documents: SharedDocument[] }> {
+    return apiFetch<{ documents: SharedDocument[] }>('/admin/documents');
+  },
+
+  createAdminDocument(body: Record<string, unknown>): Promise<{ document: SharedDocument }> {
+    return apiFetch<{ document: SharedDocument }>('/admin/documents', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  deleteAdminDocument(id: string): Promise<{ deleted_id: string }> {
+    return apiFetch<{ deleted_id: string }>(`/admin/documents/${id}`, {
+      method: 'DELETE',
     });
   },
 };

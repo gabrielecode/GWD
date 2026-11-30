@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileText,
   Loader2,
   Mail,
   Plus,
@@ -48,7 +49,7 @@ interface AdminAffiliatesViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'affiliates' | 'applications' | 'leads' | 'sales' | 'payouts' | 'admins';
+type AdminTab = 'affiliates' | 'applications' | 'leads' | 'sales' | 'payouts' | 'admins' | 'documents';
 
 const STATUS_LABELS: Record<AffiliateStatus, string> = {
   active: 'Attivo',
@@ -118,6 +119,79 @@ function AdminAffiliatesDashboard({
   const [reversingSaleId, setReversingSaleId] = useState<string | null>(null);
   const [reverseReason, setReverseReason] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const [showDocModal, setShowDocModal] = useState(false);
+  const [docForm, setDocForm] = useState({
+    title: '',
+    description: '',
+    target_affiliate_id: '',
+    file_name: '',
+    file_type: '',
+    file_size: 0,
+    file_data: '',
+  });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setDocForm((p) => ({
+        ...p,
+        file_name: file.name,
+        file_type: file.type || 'application/octet-stream',
+        file_size: file.size,
+        file_data: String(reader.result || ''),
+        title: p.title || file.name.replace(/\.[^/.]+$/, ''),
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCreateDocument = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!docForm.file_data) {
+      setError('Seleziona un file da caricare.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await affiliateApi.createAdminDocument({
+        title: docForm.title,
+        description: docForm.description || null,
+        file_name: docForm.file_name,
+        file_type: docForm.file_type,
+        file_size: docForm.file_size,
+        file_data: docForm.file_data,
+        target_affiliate_id: docForm.target_affiliate_id || null,
+      });
+      setShowDocModal(false);
+      setDocForm({ title: '', description: '', target_affiliate_id: '', file_name: '', file_type: '', file_size: 0, file_data: '' });
+      setNotice('Documento caricato con successo.');
+      await loadOverview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Caricamento documento fallito.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteDocument = async (docId: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await affiliateApi.deleteAdminDocument(docId);
+      setNotice('Documento eliminato.');
+      await loadOverview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Eliminazione documento fallita.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Affiliate Form state
   const [affForm, setAffForm] = useState({
@@ -744,6 +818,17 @@ function AdminAffiliatesDashboard({
             </button>
             <button
               type="button"
+              onClick={() => {
+                setDocForm({ title: '', description: '', target_affiliate_id: '', file_name: '', file_type: '', file_size: 0, file_data: '' });
+                setShowDocModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#292524] bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-[#FAFAF9] hover:border-[#2DD4BF] transition-colors cursor-pointer min-h-[40px]"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#2DD4BF]" aria-hidden="true" />
+              <span>Carica Documento</span>
+            </button>
+            <button
+              type="button"
               onClick={openNewAffiliateModal}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 py-2 text-xs font-semibold text-[#0C0A09] hover:opacity-90 transition-opacity cursor-pointer min-h-[40px]"
             >
@@ -894,6 +979,7 @@ function AdminAffiliatesDashboard({
                 { id: 'sales', label: `Clienti & Vendite (${data?.sales.length ?? 0})` },
                 { id: 'payouts', label: `Payouts (${data?.payouts.length ?? 0})` },
                 { id: 'admins', label: `Team Admin (${data?.admins?.length ?? 1})` },
+                { id: 'documents', label: `Documenti (${data?.documents?.length ?? 0})` },
               ] as const
             ).map((item) => (
               <button
@@ -1533,6 +1619,119 @@ function AdminAffiliatesDashboard({
               <p>
                 Oltre a creare nuovi amministratori con il pulsante <strong className="text-[#FAFAF9]">Aggiungi Nuovo Admin</strong>, puoi anche elencare più email separate da virgola nella variabile d&rsquo;ambiente <span className="font-mono text-[#2DD4BF]">ADMIN_EMAIL</span> su Vercel (es. <span className="font-mono text-[#FAFAF9]">contatto@kreativalab.ch, direzione@kreativalab.ch</span>).
               </p>
+            </div>
+          </section>
+        )}
+
+        {/* TAB: DOCUMENTS */}
+        {tab === 'documents' && (
+          <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-sm font-semibold text-[#FAFAF9] flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-[#2DD4BF]" aria-hidden="true" />
+                  <span>Documenti &amp; Risorse Caricate ({data?.documents?.length ?? 0})</span>
+                </h2>
+                <p className="text-xs text-[#A8A29E]">
+                  Carica documenti PDF, immagini o file di risorsa (contratti, listini, guide) visibili agli agenti dopo il login.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDocForm({ title: '', description: '', target_affiliate_id: '', file_name: '', file_type: '', file_size: 0, file_data: '' });
+                  setShowDocModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 py-2 text-xs font-semibold text-[#0C0A09] hover:opacity-90 cursor-pointer shrink-0 min-h-[38px]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Carica Nuovo Documento</span>
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[#292524] bg-[#1C1917] overflow-hidden">
+              {!data || data.documents.length === 0 ? (
+                <div className="p-10 text-center space-y-3">
+                  <p className="text-sm font-medium text-[#FAFAF9]">Nessun documento caricato</p>
+                  <p className="text-xs text-[#A8A29E] max-w-md mx-auto">
+                    Carica il primo file PDF o immagine per gli agenti.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDocForm({ title: '', description: '', target_affiliate_id: '', file_name: '', file_type: '', file_size: 0, file_data: '' });
+                      setShowDocModal(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2DD4BF] px-4 py-2 text-xs font-semibold text-[#0C0A09] cursor-pointer min-h-[40px]"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>Carica Documento</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#292524] text-[#A8A29E]">
+                        <th className="py-3 px-4 font-medium">Titolo / Descrizione</th>
+                        <th className="py-3 px-4 font-medium">File</th>
+                        <th className="py-3 px-4 font-medium">Destinatario</th>
+                        <th className="py-3 px-4 font-medium">Caricato da</th>
+                        <th className="py-3 px-4 font-medium text-right">Azioni</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#292524]">
+                      {data.documents.map((doc) => {
+                        const targetAff = doc.target_affiliate_id ? affiliateById.get(doc.target_affiliate_id) : null;
+                        return (
+                          <tr key={doc.id} className="hover:bg-[#0C0A09]/40 transition-colors">
+                            <td className="py-3.5 px-4">
+                              <div className="font-medium text-[#FAFAF9]">{doc.title}</div>
+                              {doc.description && <div className="text-[#A8A29E] mt-0.5">{doc.description}</div>}
+                            </td>
+                            <td className="py-3.5 px-4 font-mono text-[#2DD4BF]">
+                              <div>{doc.file_name}</div>
+                              <div className="text-[10px] text-[#A8A29E]">
+                                {Math.round(doc.file_size / 1024)} KB · {doc.file_type.split('/')[1]?.toUpperCase() || 'FILE'}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 text-[#A8A29E]">
+                              {targetAff ? (
+                                <span className="text-[#FAFAF9]">Agente: {targetAff.name} ({targetAff.code})</span>
+                              ) : (
+                                <span className="text-[#2DD4BF]">Tutti gli agenti</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-[#A8A29E]">
+                              {doc.uploaded_by} · {doc.created_at.slice(0, 10)}
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <a
+                                  href={doc.file_data}
+                                  download={doc.file_name}
+                                  className="inline-flex items-center gap-1 rounded-md bg-[#2DD4BF] px-3 py-1.5 text-xs font-semibold text-[#0C0A09] hover:opacity-90 transition-opacity"
+                                >
+                                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Scarica</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void handleDeleteDocument(doc.id)}
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#292524] bg-[#0C0A09] px-2.5 py-1.5 text-xs text-[#A8A29E] hover:border-[#FB923C] hover:text-[#FB923C] cursor-pointer disabled:opacity-50"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -2645,6 +2844,93 @@ function AdminAffiliatesDashboard({
                   className="rounded-lg bg-[#FB923C] px-4 py-2 font-semibold text-[#0C0A09] cursor-pointer"
                 >
                   Conferma Storno
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: UPLOAD DOCUMENT */}
+      {showDocModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-lg rounded-xl border border-[#292524] bg-[#1C1917] p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-[#FAFAF9]">
+                Carica Documento o File Risorsa
+              </h2>
+              <button type="button" onClick={() => setShowDocModal(false)} className="text-[#A8A29E] cursor-pointer">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-[#A8A29E] leading-relaxed">
+              Carica un documento (PDF, immagine PNG/JPG, ZIP, Excel, Word). Gli agenti autorizzati potranno scaricarlo direttamente dopo aver effettuato il login nel portale.
+            </p>
+            <form onSubmit={handleCreateDocument} className="space-y-3.5">
+              <div>
+                <label className="block text-[#A8A29E] mb-1">Seleziona File (PDF, Immagini, ecc.) *</label>
+                <input
+                  type="file"
+                  required
+                  onChange={handleFileChange}
+                  className="w-full text-xs text-[#FAFAF9] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#2DD4BF] file:text-[#0C0A09] hover:file:opacity-90 cursor-pointer"
+                />
+                {docForm.file_name && (
+                  <p className="mt-1 font-mono text-[11px] text-[#2DD4BF]">
+                    Selezionato: {docForm.file_name} ({Math.round(docForm.file_size / 1024)} KB)
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="block text-[#A8A29E] mb-1">Titolo del Documento *</label>
+                <input
+                  type="text"
+                  required
+                  value={docForm.title}
+                  onChange={(e) => setDocForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Es. Mandato di agenzia tipo / Listino 2026"
+                  className="w-full rounded-lg border border-[#292524] bg-[#0C0A09] px-3 py-2 text-[#FAFAF9]"
+                />
+              </div>
+              <div>
+                <label className="block text-[#A8A29E] mb-1">Descrizione o Istruzioni (opzionale)</label>
+                <textarea
+                  rows={2}
+                  value={docForm.description}
+                  onChange={(e) => setDocForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Note aggiuntive per gli agenti..."
+                  className="w-full rounded-lg border border-[#292524] bg-[#0C0A09] px-3 py-2 text-[#FAFAF9]"
+                />
+              </div>
+              <div>
+                <label className="block text-[#A8A29E] mb-1">Destinatario</label>
+                <select
+                  value={docForm.target_affiliate_id}
+                  onChange={(e) => setDocForm((p) => ({ ...p, target_affiliate_id: e.target.value }))}
+                  className="w-full rounded-lg border border-[#292524] bg-[#0C0A09] px-3 py-2 text-[#FAFAF9]"
+                >
+                  <option value="">Tutti gli agenti attivi (Pubblico area agenti)</option>
+                  {data?.affiliates.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      Agente specifico: {a.name} ({a.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDocModal(false)}
+                  className="rounded-lg border border-[#292524] bg-[#0C0A09] px-4 py-2 text-[#A8A29E] cursor-pointer"
+                >
+                  Annulla
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !docForm.file_data}
+                  className="rounded-lg bg-[#2DD4BF] px-4 py-2 font-semibold text-[#0C0A09] cursor-pointer disabled:opacity-50"
+                >
+                  Salva &amp; Pubblica File
                 </button>
               </div>
             </form>

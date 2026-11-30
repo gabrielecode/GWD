@@ -339,6 +339,21 @@ export function getSqliteDb(): SqliteDatabaseLike {
     CREATE INDEX IF NOT EXISTS idx_sales_collected ON referral_sales (collected_at);
     CREATE INDEX IF NOT EXISTS idx_sales_paid ON referral_sales (paid);
     CREATE INDEX IF NOT EXISTS idx_sales_reversed ON referral_sales (is_reversed);
+
+    CREATE TABLE IF NOT EXISTS shared_documents (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT,
+      file_name TEXT NOT NULL,
+      file_type TEXT NOT NULL,
+      file_size INTEGER NOT NULL DEFAULT 0,
+      file_data TEXT NOT NULL,
+      target_affiliate_id TEXT REFERENCES affiliates(id) ON DELETE CASCADE,
+      uploaded_by TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_shared_docs_target ON shared_documents (target_affiliate_id);
   `);
 
   sqliteDb = db;

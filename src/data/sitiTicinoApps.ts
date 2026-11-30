@@ -340,6 +340,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
       fr: ['Votes sans connexion', 'Décisions d\'équipe', 'Export PDF & CSV'],
       en: ['No-Login Voting', 'Team Decision Making', 'PDF & CSV Export'],
     },
+    previewImage: '/assets/aistudio/image_cf6bb48c.png',
   },
   {
     id: 'vicini',
@@ -406,5 +407,6 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
       fr: ['Mockups photoréalistes IA', 'Intégration Etsy & Shopify', 'Génération rapide 15s'],
       en: ['AI Photorealistic Mockups', 'Etsy & Shopify Integration', '15s Fast Generation'],
     },
+    previewImage: '/assets/aistudio/image_a134bd99.png',
   },
 ];

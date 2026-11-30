@@ -28,6 +28,9 @@ import {
   updateAffiliate,
   updateLeadStatus,
   updatePayoutStatus,
+  createSharedDocument,
+  deleteSharedDocument,
+  listSharedDocuments,
 } from './affiliateService.js';
 import { verifySessionToken } from './auth.js';
 import {
@@ -534,6 +537,33 @@ export function createAffiliateRouter(): express.Router {
     asyncHandler(async (req, res) => {
       const payout = await updatePayoutStatus(String(req.params.id), req.body ?? {});
       res.json({ payout });
+    })
+  );
+
+  router.get(
+    '/admin/documents',
+    requireAdmin,
+    asyncHandler(async (_req, res) => {
+      const documents = await listSharedDocuments('admin');
+      res.json({ documents });
+    })
+  );
+
+  router.post(
+    '/admin/documents',
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const document = await createSharedDocument(req.body ?? {}, req.authEmail);
+      res.status(201).json({ document });
+    })
+  );
+
+  router.delete(
+    '/admin/documents/:id',
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const result = await deleteSharedDocument(String(req.params.id));
+      res.json(result);
     })
   );
 
