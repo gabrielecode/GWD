@@ -21,6 +21,13 @@ import {
   SharedDocument,
 } from '../src/types/affiliate.js';
 import {
+  QUOTE_CONFIG,
+  QUOTE_ITEMS,
+  QuoteItemType,
+  QuotePricingItem,
+  QuoteServiceSlug,
+} from '../src/data/quotePricing.js';
+import {
   addDaysIsoDate,
   calculateCommissionBreakdown,
   CH_STANDARD_VAT_RATE,
@@ -171,6 +178,9 @@ function mapSupabaseNumbers<T extends Record<string, unknown>>(row: T): T {
     'gross_invoice_amount',
     'recurring_month_number',
     'recurring_months_paid',
+    'discount_pct',
+    'total_one_off',
+    'total_monthly',
   ];
   const copy: Record<string, unknown> = { ...row };
   for (const field of numericFields) {
@@ -2139,6 +2149,331 @@ export async function updateLeadStatus(
     leadId
   );
   return db.prepare('SELECT * FROM affiliate_leads WHERE id = ?').get(leadId) as unknown as AffiliateLead;
+}
+
+// ---------- QUOTES (SERVER-SIDE PRICING + FIRST-TOUCH LEAD REGISTRATION) ----------
+
+export type QuoteStatus = 'draft' | 'pending_review' | 'sent' | 'accepted' | 'rejected';
+
+export interface QuoteItemSnapshot {
+  id: string;
+  serviceSlug: QuoteServiceSlug;
+  label: string;
+  type: QuoteItemType;
+  price: number | null;
+}
+
+export interface Quote {
+  id: string;
+  number: string;
+  affiliate_id: string;
+  lead_id: string | null;
+  client_name: string;
+  client_company: string | null;
+  client_email: string | null;
+  client_phone: string | null;
+  items: QuoteItemSnapshot[];
+  discount_pct: number;
+  total_one_off: number;
+  total_monthly: number;
+  status: QuoteStatus;
+  valid_until: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateQuoteInput {
+  affiliate_id: string;
+  client_name: string;
+  client_company?: string | null;
+  client_email?: string | null;
+  client_phone?: string | null;
+  item_ids: string[];
+  discount_pct?: number | null;
+}
+
+function ensureSqliteQuotesTable(db: ReturnType<typeof getSqliteDb>): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS quotes (
+      id TEXT PRIMARY KEY,
+      number TEXT NOT NULL UNIQUE,
+      affiliate_id TEXT NOT NULL REFERENCES affiliates(id) ON DELETE CASCADE,
+      lead_id TEXT REFERENCES affiliate_leads(id) ON DELETE SET NULL,
+      client_name TEXT NOT NULL,
+      client_company TEXT,
+      client_email TEXT,
+      client_phone TEXT,
+      items TEXT NOT NULL DEFAULT '[]',
+      discount_pct REAL NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 10),
+      total_one_off REAL NOT NULL DEFAULT 0 CHECK (total_one_off >= 0),
+      total_monthly REAL NOT NULL DEFAULT 0 CHECK (total_monthly >= 0),
+      status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'pending_review', 'sent', 'accepted', 'rejected')),
+      valid_until TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_quotes_affiliate_id ON quotes (affiliate_id);
+  `);
+}
+
+function parseQuoteItems(raw: unknown): QuoteItemSnapshot[] {
+  if (Array.isArray(raw)) {
+    return raw as QuoteItemSnapshot[];
+  }
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as QuoteItemSnapshot[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function mapQuoteRow(row: Record<string, unknown>): Quote {
+  const normalized = mapSupabaseNumbers(row);
+  return {
+    id: String(normalized.id),
+    number: String(normalized.number),
+    affiliate_id: String(normalized.affiliate_id),
+    lead_id: normalized.lead_id ? String(normalized.lead_id) : null,
+    client_name: String(normalized.client_name),
+    client_company: normalized.client_company ? String(normalized.client_company) : null,
+    client_email: normalized.client_email ? String(normalized.client_email) : null,
+    client_phone: normalized.client_phone ? String(normalized.client_phone) : null,
+    items: parseQuoteItems(normalized.items),
+    discount_pct: Number(normalized.discount_pct ?? 0),
+    total_one_off: Number(normalized.total_one_off ?? 0),
+    total_monthly: Number(normalized.total_monthly ?? 0),
+    status: normalized.status as QuoteStatus,
+    valid_until: String(normalized.valid_until),
+    created_at: String(normalized.created_at),
+    updated_at: String(normalized.updated_at),
+  };
+}
+
+function nextSqliteQuoteNumber(db: ReturnType<typeof getSqliteDb>, referenceDate: Date): string {
+  const year = String(referenceDate.getUTCFullYear());
+  const prefix = `KL-${year}-`;
+  const row = db
+    .prepare('SELECT number FROM quotes WHERE number LIKE ? ORDER BY number DESC LIMIT 1')
+    .get(`${prefix}%`) as { number?: string } | undefined;
+
+  let nextSeq = 1;
+  if (row?.number && row.number.startsWith(prefix)) {
+    const parsed = Number.parseInt(row.number.slice(prefix.length), 10);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      nextSeq = parsed + 1;
+    }
+  }
+  return `${prefix}${String(nextSeq).padStart(4, '0')}`;
+}
+
+export async function listMyQuotes(affiliateId: string): Promise<Quote[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('quotes')
+      .select('*')
+      .eq('affiliate_id', affiliateId)
+      .order('created_at', { ascending: false });
+    if (error) throw new ServiceError(400, error.message);
+    return (data ?? []).map((row) => mapQuoteRow(row as Record<string, unknown>));
+  }
+
+  const db = getSqliteDb();
+  ensureSqliteQuotesTable(db);
+  const rows = db
+    .prepare('SELECT * FROM quotes WHERE affiliate_id = ? ORDER BY created_at DESC')
+    .all(affiliateId) as Array<Record<string, unknown>>;
+  return rows.map(mapQuoteRow);
+}
+
+export async function createQuote(input: CreateQuoteInput): Promise<Quote> {
+  const quoteItemMap = new Map<string, QuotePricingItem>(
+    QUOTE_ITEMS.map((item) => [item.id, item])
+  );
+
+  const rawIds = Array.isArray(input.item_ids)
+    ? input.item_ids.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    : [];
+  const uniqueIds = Array.from(new Set(rawIds.map((id) => id.trim())));
+  const selectedItems = uniqueIds
+    .map((id) => quoteItemMap.get(id))
+    .filter((item): item is QuotePricingItem => Boolean(item));
+
+  if (selectedItems.length === 0) {
+    throw new ServiceError(400, 'Seleziona almeno una voce valida dal listino per creare il preventivo.');
+  }
+
+  const rawDiscount =
+    input.discount_pct === undefined || input.discount_pct === null || input.discount_pct === ('' as unknown)
+      ? 0
+      : Number(input.discount_pct);
+  if (!Number.isFinite(rawDiscount) || rawDiscount < 0) {
+    throw new ServiceError(400, 'La percentuale di sconto non può essere negativa.');
+  }
+  if (rawDiscount > QUOTE_CONFIG.maxDiscountPct) {
+    throw new ServiceError(
+      400,
+      `Sconto non consentito: il massimo applicabile è ${QUOTE_CONFIG.maxDiscountPct}%.`
+    );
+  }
+  const discountPct = round2(rawDiscount);
+
+  // Validate client fields before attempting lead creation
+  const clientName = (input.client_name || '').trim();
+  if (clientName.length < 2) {
+    throw new ServiceError(400, 'Nome referente cliente obbligatorio.');
+  }
+  const clientEmail = input.client_email?.trim() || null;
+  const clientPhone = input.client_phone?.trim() || null;
+  const clientCompany = input.client_company?.trim() || null;
+  if (!clientEmail && !clientPhone) {
+    throw new ServiceError(
+      400,
+      'Inserisci almeno un recapito valido (email o telefono) per registrare il cliente in esclusiva first-touch.'
+    );
+  }
+  if (clientEmail && !validateEmail(clientEmail)) {
+    throw new ServiceError(400, 'Email cliente non valida.');
+  }
+  if (clientPhone && !validatePhone(clientPhone)) {
+    throw new ServiceError(400, 'Telefono cliente non valido.');
+  }
+
+  // Server-side recalculation strictly from QUOTE_ITEMS (discount applies ONLY to one_off items)
+  let oneOffSubtotal = 0;
+  let monthlySubtotal = 0;
+  let hasOnRequestItem = false;
+
+  const itemsSnapshot: QuoteItemSnapshot[] = selectedItems.map((item) => {
+    if (item.price === null) {
+      hasOnRequestItem = true;
+    } else if (item.type === 'one_off') {
+      oneOffSubtotal = round2(oneOffSubtotal + item.price);
+    } else {
+      monthlySubtotal = round2(monthlySubtotal + item.price);
+    }
+    return {
+      id: item.id,
+      serviceSlug: item.serviceSlug,
+      label: item.label,
+      type: item.type,
+      price: item.price,
+    };
+  });
+
+  const totalOneOff = round2(oneOffSubtotal * (1 - discountPct / 100));
+  const totalMonthly = round2(monthlySubtotal);
+  const status: QuoteStatus = hasOnRequestItem ? 'pending_review' : 'draft';
+
+  const now = new Date();
+  const validUntil = addDaysIsoDate(now.toISOString().slice(0, 10), QUOTE_CONFIG.validityDays);
+  const serviceInterest = Array.from(new Set(selectedItems.map((item) => item.serviceSlug))).join(', ');
+  const estimatedDealSize = round2(totalOneOff + totalMonthly);
+
+  // Register client as lead via existing first-touch rule; abort quote creation on conflict
+  let createdLead: AffiliateLead;
+  try {
+    createdLead = await createLead({
+      affiliate_id: input.affiliate_id,
+      client_name: clientName,
+      client_company: clientCompany,
+      client_email: clientEmail,
+      client_phone: clientPhone,
+      service_interest: serviceInterest,
+      estimated_deal_size: estimatedDealSize > 0 ? estimatedDealSize : null,
+      notes: 'Lead registrato automaticamente da creazione preventivo.',
+    });
+  } catch (err) {
+    if (err instanceof ServiceError && err.statusCode === 409) {
+      throw new ServiceError(409, `Impossibile creare il preventivo: ${err.message}`);
+    }
+    throw err;
+  }
+
+  const quoteId = crypto.randomUUID();
+  const nowStr = now.toISOString();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    try {
+      const insertPayload = {
+        id: quoteId,
+        affiliate_id: input.affiliate_id,
+        lead_id: createdLead.id,
+        client_name: createdLead.client_name,
+        client_company: createdLead.client_company,
+        client_email: createdLead.client_email,
+        client_phone: createdLead.client_phone,
+        items: itemsSnapshot,
+        discount_pct: discountPct,
+        total_one_off: totalOneOff,
+        total_monthly: totalMonthly,
+        status,
+        valid_until: validUntil,
+        created_at: nowStr,
+        updated_at: nowStr,
+      };
+      const { data, error } = await supabase
+        .from('quotes')
+        .insert(insertPayload)
+        .select()
+        .single();
+      if (error) {
+        throw new ServiceError(400, error.message);
+      }
+      return mapQuoteRow(data as Record<string, unknown>);
+    } catch (err) {
+      try {
+        await supabase.from('affiliate_leads').delete().eq('id', createdLead.id);
+      } catch {
+        // ignore rollback error
+      }
+      throw err;
+    }
+  }
+
+  const db = getSqliteDb();
+  ensureSqliteQuotesTable(db);
+  const quoteNumber = nextSqliteQuoteNumber(db, now);
+  try {
+    db.prepare(
+      `INSERT INTO quotes (
+        id, number, affiliate_id, lead_id, client_name, client_company, client_email, client_phone,
+        items, discount_pct, total_one_off, total_monthly, status, valid_until, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      quoteId,
+      quoteNumber,
+      input.affiliate_id,
+      createdLead.id,
+      createdLead.client_name,
+      createdLead.client_company,
+      createdLead.client_email,
+      createdLead.client_phone,
+      JSON.stringify(itemsSnapshot),
+      discountPct,
+      totalOneOff,
+      totalMonthly,
+      status,
+      validUntil,
+      nowStr,
+      nowStr
+    );
+  } catch (err) {
+    try {
+      db.prepare('DELETE FROM affiliate_leads WHERE id = ?').run(createdLead.id);
+    } catch {
+      // ignore rollback error
+    }
+    throw err;
+  }
+
+  const createdRow = db.prepare('SELECT * FROM quotes WHERE id = ?').get(quoteId) as Record<string, unknown>;
+  return mapQuoteRow(createdRow);
 }
 
 // ---------- CUSTOMERS ----------

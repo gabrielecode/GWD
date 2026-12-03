@@ -26,13 +26,14 @@ import {
   validateVatNumber,
 } from '../lib/affiliateRules';
 import { DocumentsPanel } from '../components/affiliate/DocumentsPanel';
+import { QuotesPanel } from '../components/affiliate/QuotesPanel';
 import { WorkspaceBar } from '../components/affiliate/WorkspaceBar';
 
 interface AffiliatePortalViewProps {
   onNavigate: (path: string) => void;
 }
 
-type PortalTab = 'sales' | 'leads' | 'customers' | 'payouts' | 'documents' | 'profile';
+type PortalTab = 'sales' | 'leads' | 'quotes' | 'customers' | 'payouts' | 'documents' | 'profile';
 
 const PAYOUT_LABELS: Record<PayoutStatus, string> = {
   draft: 'In preparazione',
@@ -47,6 +48,7 @@ export function AffiliatePortalView({ onNavigate }: AffiliatePortalViewProps) {
   const [portalData, setPortalData] = useState<AffiliatePortalData | null>(null);
   const [authTab, setAuthTab] = useState<'login' | 'register' | 'apply'>('login');
   const [portalTab, setPortalTab] = useState<PortalTab>('sales');
+  const [quotesCount, setQuotesCount] = useState(0);
 
   // Login form
   const [loginEmail, setLoginEmail] = useState('');
@@ -137,8 +139,12 @@ export function AffiliatePortalView({ onNavigate }: AffiliatePortalViewProps) {
     try {
       const me = await affiliateApi.getSessionMe();
       if (me.role === 'affiliate') {
-        const data = await affiliateApi.getPortalData();
+        const [data, quotesRes] = await Promise.all([
+          affiliateApi.getPortalData(),
+          affiliateApi.listMyQuotes().catch(() => ({ quotes: [] })),
+        ]);
         setPortalData(data);
+        setQuotesCount(quotesRes.quotes.length);
         hydrateProfileForm(data);
       } else {
         setPortalData(null);
@@ -878,6 +884,7 @@ export function AffiliatePortalView({ onNavigate }: AffiliatePortalViewProps) {
             [
               { id: 'sales', label: `Vendite & Provvigioni (${portalData.sales.length})` },
               { id: 'leads', label: `Lead 90gg (${portalData.leads.length})` },
+              { id: 'quotes', label: `Preventivi (${quotesCount})` },
               { id: 'customers', label: `Clienti (${portalData.customers.length})` },
               { id: 'payouts', label: `Estratti & Fatture (${portalData.payouts.length})` },
               { id: 'documents', label: `Documenti (${portalData.documents?.length ?? 0})` },
@@ -1085,6 +1092,17 @@ export function AffiliatePortalView({ onNavigate }: AffiliatePortalViewProps) {
               )}
             </div>
           </section>
+        )}
+
+        {/* PORTAL TAB: QUOTES */}
+        {portalTab === 'quotes' && (
+          <QuotesPanel
+            commissionRate={aff.commission_rate}
+            onRefreshPortal={loadPortal}
+            onError={setError}
+            onNotice={setNotice}
+            onCountChange={setQuotesCount}
+          />
         )}
 
         {/* PORTAL TAB 3: CUSTOMERS */}

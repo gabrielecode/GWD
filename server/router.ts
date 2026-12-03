@@ -4,6 +4,7 @@ import {
   createAffiliate,
   createCustomer,
   createLead,
+  createQuote,
   createSalesFromEntry,
   deleteAffiliate,
   findAffiliateByAuthUser,
@@ -12,6 +13,7 @@ import {
   getAffiliatePortalData,
   getAuthConfigStatus,
   listAdminAccounts,
+  listMyQuotes,
   loginAdminLocal,
   loginAffiliateLocal,
   previewMonthlyPayouts,
@@ -42,6 +44,8 @@ import {
   isConfiguredAdminEmail,
   requestAuthStorage,
 } from './db.js';
+import { sendQuoteEmail } from './emailService.js';
+import { QUOTE_CONFIG } from '../src/data/quotePricing.js';
 import { AffiliateStatus } from '../src/types/affiliate.js';
 
 interface AuthenticatedRequest extends Request {
@@ -615,6 +619,176 @@ export function createAffiliateRouter(): express.Router {
         affiliate_id: req.affiliateId!,
       });
       res.status(201).json({ lead });
+    })
+  );
+
+  router.get(
+    '/portal/quotes',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const quotes = await listMyQuotes(req.affiliateId!);
+      res.json({ quotes });
+    })
+  );
+
+  router.post(
+    '/portal/quotes',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const quote = await createQuote({
+        affiliate_id: req.affiliateId!,
+        client_name: typeof req.body?.client_name === 'string' ? req.body.client_name : '',
+        client_company: typeof req.body?.client_company === 'string' ? req.body.client_company : null,
+        client_email: typeof req.body?.client_email === 'string' ? req.body.client_email : null,
+        client_phone: typeof req.body?.client_phone === 'string' ? req.body.client_phone : null,
+        item_ids: Array.isArray(req.body?.item_ids) ? req.body.item_ids : [],
+        discount_pct: req.body?.discount_pct,
+      });
+      res.status(201).json({ quote });
+    })
+  );
+
+  router.post(
+    '/portal/quotes/:id/send',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const quoteId = String(req.params.id || '').trim();
+      const affiliateId = req.affiliateId!;
+      if (!quoteId) {
+        throw new ServiceError(400, 'ID preventivo mancante.');
+      }
+
+      const supabase = getSupabaseAdmin();
+      type QuoteRecord = {
+        id: string;
+        number: string;
+        affiliate_id: string;
+        lead_id: string | null;
+        client_name: string;
+        client_company: string | null;
+        client_email: string | null;
+        client_phone: string | null;
+        items: Array<{ id: string; serviceSlug: string; label: string; type: 'one_off' | 'monthly'; price: number | null }> | string;
+        discount_pct: number;
+        total_one_off: number;
+        total_monthly: number;
+        status: string;
+        valid_until: string;
+        created_at: string;
+        updated_at: string;
+      };
+
+      let quoteRow: QuoteRecord | null = null;
+      if (supabase) {
+        const { data, error } = await supabase
+          .from('quotes')
+          .select('*')
+          .eq('id', quoteId)
+          .eq('affiliate_id', affiliateId)
+          .maybeSingle();
+        if (error) throw new ServiceError(400, error.message);
+        quoteRow = (data as QuoteRecord | null) ?? null;
+      } else {
+        const db = getSqliteDb();
+        const row = db
+          .prepare('SELECT * FROM quotes WHERE id = ? AND affiliate_id = ?')
+          .get(quoteId, affiliateId) as QuoteRecord | undefined;
+        quoteRow = row ?? null;
+      }
+
+      if (!quoteRow) {
+        throw new ServiceError(404, 'Preventivo non trovato.');
+      }
+      if (quoteRow.status !== 'draft') {
+        throw new ServiceError(
+          400,
+          'Solo i preventivi in stato Bozza possono essere inviati al cliente.'
+        );
+      }
+      const clientEmail = (quoteRow.client_email || '').trim().toLowerCase();
+      if (!clientEmail || !clientEmail.includes('@')) {
+        throw new ServiceError(
+          400,
+          'Email cliente mancante nel preventivo: impossibile inviare.'
+        );
+      }
+
+      const parsedItems = Array.isArray(quoteRow.items)
+        ? quoteRow.items
+        : typeof quoteRow.items === 'string'
+          ? (JSON.parse(quoteRow.items) as Array<{ id: string; serviceSlug: string; label: string; type: 'one_off' | 'monthly'; price: number | null }>)
+          : [];
+
+      const emailResult = await sendQuoteEmail({
+        clientEmail,
+        agentEmail: req.authEmail || null,
+        vatNote: QUOTE_CONFIG.vatNote,
+        quote: {
+          number: quoteRow.number,
+          client_name: quoteRow.client_name,
+          client_company: quoteRow.client_company,
+          items: parsedItems,
+          discount_pct: Number(quoteRow.discount_pct ?? 0),
+          total_one_off: Number(quoteRow.total_one_off ?? 0),
+          total_monthly: Number(quoteRow.total_monthly ?? 0),
+          valid_until: quoteRow.valid_until,
+          created_at: quoteRow.created_at,
+        },
+      });
+
+      if (!emailResult.ok) {
+        throw new ServiceError(
+          502,
+          emailResult.error || 'Invio email tramite Resend non riuscito.'
+        );
+      }
+
+      const now = new Date().toISOString();
+      if (supabase) {
+        const adminClient = getSupabaseBaseAdminClient() || supabase;
+        const { data: updated, error: upErr } = await adminClient
+          .from('quotes')
+          .update({ status: 'sent', updated_at: now })
+          .eq('id', quoteId)
+          .eq('affiliate_id', affiliateId)
+          .select()
+          .single();
+        if (upErr) {
+          throw new ServiceError(400, upErr.message);
+        }
+        res.json({
+          quote: {
+            ...(updated as QuoteRecord),
+            items: parsedItems,
+            discount_pct: Number((updated as QuoteRecord).discount_pct ?? 0),
+            total_one_off: Number((updated as QuoteRecord).total_one_off ?? 0),
+            total_monthly: Number((updated as QuoteRecord).total_monthly ?? 0),
+          },
+          email: emailResult,
+        });
+        return;
+      }
+
+      const db = getSqliteDb();
+      db.prepare('UPDATE quotes SET status = ?, updated_at = ? WHERE id = ? AND affiliate_id = ?').run(
+        'sent',
+        now,
+        quoteId,
+        affiliateId
+      );
+      const updatedSqlite = db
+        .prepare('SELECT * FROM quotes WHERE id = ? AND affiliate_id = ?')
+        .get(quoteId, affiliateId) as QuoteRecord;
+      res.json({
+        quote: {
+          ...updatedSqlite,
+          items: parsedItems,
+          discount_pct: Number(updatedSqlite.discount_pct ?? 0),
+          total_one_off: Number(updatedSqlite.total_one_off ?? 0),
+          total_monthly: Number(updatedSqlite.total_monthly ?? 0),
+        },
+        email: emailResult,
+      });
     })
   );
 

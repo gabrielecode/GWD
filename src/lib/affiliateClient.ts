@@ -13,7 +13,46 @@ import {
   ReferralSale,
   SharedDocument,
 } from '../types/affiliate';
+import { QuoteItemType, QuoteServiceSlug } from '../data/quotePricing';
 import { getSupabaseBrowserClient } from './supabaseClient';
+
+export type QuoteStatus = 'draft' | 'pending_review' | 'sent' | 'accepted' | 'rejected';
+
+export interface QuoteItemSnapshot {
+  id: string;
+  serviceSlug: QuoteServiceSlug;
+  label: string;
+  type: QuoteItemType;
+  price: number | null;
+}
+
+export interface Quote {
+  id: string;
+  number: string;
+  affiliate_id: string;
+  lead_id: string | null;
+  client_name: string;
+  client_company: string | null;
+  client_email: string | null;
+  client_phone: string | null;
+  items: QuoteItemSnapshot[];
+  discount_pct: number;
+  total_one_off: number;
+  total_monthly: number;
+  status: QuoteStatus;
+  valid_until: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateQuotePayload {
+  client_name: string;
+  client_company?: string | null;
+  client_email?: string | null;
+  client_phone?: string | null;
+  item_ids: string[];
+  discount_pct?: number;
+}
 
 export interface AuthConfigStatus {
   storage_mode: 'supabase' | 'sqlite';
@@ -390,6 +429,17 @@ export const affiliateApi = {
     });
   },
 
+  createQuote(body: CreateQuotePayload): Promise<{ quote: Quote }> {
+    return apiFetch<{ quote: Quote }>('/portal/quotes', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listMyQuotes(): Promise<{ quotes: Quote[] }> {
+    return apiFetch<{ quotes: Quote[] }>('/portal/quotes');
+  },
+
   submitPortalInvoice(
     payoutId: string,
     body: { agent_invoice_number: string; agent_invoice_date: string }
@@ -464,3 +514,6 @@ export const affiliateApi = {
     };
   },
 };
+
+export const createQuote = affiliateApi.createQuote;
+export const listMyQuotes = affiliateApi.listMyQuotes;

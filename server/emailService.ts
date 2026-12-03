@@ -69,6 +69,7 @@ async function sendViaResendApi(params: {
   apiKey: string;
   from: string;
   to: string[];
+  cc?: string[];
   subject: string;
   html: string;
   text?: string;
@@ -84,6 +85,7 @@ async function sendViaResendApi(params: {
       body: JSON.stringify({
         from: params.from,
         to: params.to,
+        ...(params.cc && params.cc.length > 0 ? { cc: params.cc } : {}),
         subject: params.subject,
         html: params.html,
         ...(params.text ? { text: params.text } : {}),
@@ -126,6 +128,7 @@ async function sendViaResendApi(params: {
 
 export async function sendTransactionalEmail(options: {
   to: string | string[];
+  cc?: string | string[];
   subject: string;
   html: string;
   text?: string;
@@ -140,6 +143,14 @@ export async function sendTransactionalEmail(options: {
       (Array.isArray(options.to) ? options.to : [options.to])
         .map((e) => (e || '').trim().toLowerCase())
         .filter((e) => e.includes('@'))
+    )
+  );
+
+  const ccList = Array.from(
+    new Set(
+      (options.cc ? (Array.isArray(options.cc) ? options.cc : [options.cc]) : [])
+        .map((e) => (e || '').trim().toLowerCase())
+        .filter((e) => e.includes('@') && !recipients.includes(e))
     )
   );
 
@@ -174,6 +185,7 @@ export async function sendTransactionalEmail(options: {
       apiKey,
       from: primaryFrom,
       to: [recipient],
+      cc: ccList,
       subject: options.subject,
       html: options.html,
       text: options.text,
@@ -193,8 +205,9 @@ export async function sendTransactionalEmail(options: {
         apiKey,
         from: fallbackFrom,
         to: [recipient],
+        cc: ccList,
         subject: options.subject,
-        html: options.html,
+        html: paramsTextFallback(options.html, options.text),
         text: options.text,
         replyTo: options.replyTo,
       });
@@ -240,5 +253,135 @@ export async function sendAdminEmailNotification(
     html: htmlContent,
     text: options?.textContent,
     replyTo: options?.replyTo,
+  });
+}
+
+function paramsTextFallback(html: string, _text?: string): string {
+  return html;
+}
+
+function formatChfEmail(amount: number): string {
+  const num = Math.round((Number(amount || 0) + Number.EPSILON) * 100) / 100;
+  const [intPart, decPart] = Math.abs(num).toFixed(2).split('.');
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  return `${num < 0 ? '-' : ''}CHF ${grouped}.${decPart}`;
+}
+
+export interface SendQuoteEmailPayload {
+  clientEmail: string;
+  agentEmail?: string | null;
+  vatNote: string;
+  quote: {
+    number: string;
+    client_name: string;
+    client_company?: string | null;
+    items: Array<{
+      label: string;
+      type: 'one_off' | 'monthly';
+      price: number | null;
+    }>;
+    discount_pct: number;
+    total_one_off: number;
+    total_monthly: number;
+    valid_until: string;
+    created_at: string;
+  };
+}
+
+export async function sendQuoteEmail(payload: SendQuoteEmailPayload): Promise<EmailSendResult> {
+  const { quote, clientEmail, agentEmail, vatNote } = payload;
+  const issueDate = String(quote.created_at || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+
+  const itemRowsHtml = quote.items
+    .map((item) => {
+      const typeLabel = item.type === 'one_off' ? 'Una tantum' : 'Canone mensile';
+      const priceLabel =
+        item.price === null
+          ? 'su richiesta'
+          : `${formatChfEmail(item.price)}${item.type === 'monthly' ? '/mese' : ''}`;
+      return `<tr>
+        <td style="padding:10px 12px;border-bottom:1px solid #e7e5e4;color:#141210;font-size:13px;">
+          ${escapeHtml(item.label)}
+          <div style="font-size:11px;color:#78716c;margin-top:2px;">${typeLabel}</div>
+        </td>
+        <td style="padding:10px 12px;border-bottom:1px solid #e7e5e4;text-align:right;font-family:monospace;font-size:13px;color:#141210;white-space:nowrap;">
+          ${escapeHtml(priceLabel)}
+        </td>
+      </tr>`;
+    })
+    .join('');
+
+  const discountRowHtml =
+    quote.discount_pct > 0
+      ? `<p style="margin:6px 0;font-size:13px;color:#0f766e;">
+           <b>Sconto applicato (voci una tantum):</b> ${Number(quote.discount_pct)}%
+         </p>`
+      : '';
+
+  const html = `<div style="font-family:sans-serif;line-height:1.6;padding:24px;color:#141210;max-width:640px;margin:0 auto;background:#ffffff;">
+    <div style="border-bottom:2px solid #2DD4BF;padding-bottom:16px;margin-bottom:20px;">
+      <h2 style="margin:0;color:#141210;font-size:20px;">Kreativalab · Preventivo ${escapeHtml(quote.number)}</h2>
+      <p style="margin:4px 0 0;font-size:12px;color:#57534e;">Lugano, Canton Ticino · www.kreativalab.ch</p>
+    </div>
+
+    <p style="font-size:14px;">Gentile <b>${escapeHtml(quote.client_name)}</b>${
+      quote.client_company ? ` (${escapeHtml(quote.client_company)})` : ''
+    },</p>
+    <p style="font-size:14px;color:#44403c;">
+      in allegato riepilogativo trova la nostra proposta commerciale <b>${escapeHtml(quote.number)}</b> emessa il <b>${escapeHtml(issueDate)}</b> e valida fino al <b>${escapeHtml(quote.valid_until)}</b>.
+    </p>
+
+    <table style="width:100%;border-collapse:collapse;margin:20px 0;border:1px solid #e7e5e4;">
+      <thead>
+        <tr style="background:#f5f5f4;">
+          <th style="padding:10px 12px;text-align:left;font-size:12px;color:#57534e;border-bottom:1px solid #e7e5e4;">Voce / Servizio</th>
+          <th style="padding:10px 12px;text-align:right;font-size:12px;color:#57534e;border-bottom:1px solid #e7e5e4;">Importo</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${itemRowsHtml}
+      </tbody>
+    </table>
+
+    <div style="background:#f5f5f4;border-left:4px solid #2DD4BF;padding:14px 16px;margin:18px 0;">
+      ${discountRowHtml}
+      <p style="margin:4px 0;font-size:14px;"><b>Totale una tantum:</b> ${escapeHtml(formatChfEmail(quote.total_one_off))}</p>
+      <p style="margin:4px 0;font-size:14px;"><b>Canone mensile:</b> ${escapeHtml(formatChfEmail(quote.total_monthly))}/mese</p>
+      <p style="margin:8px 0 0;font-size:12px;color:#57534e;">${escapeHtml(vatNote)} · Offerta valida fino al ${escapeHtml(quote.valid_until)}</p>
+    </div>
+
+    <p style="font-size:13px;color:#57534e;margin-top:20px;">
+      Per qualsiasi domanda o per confermare il preventivo, può rispondere direttamente a questa email.
+    </p>
+    <p style="font-size:13px;color:#57534e;">
+      Cordiali saluti,<br/><b>Team Kreativalab</b> · Lugano, Ticino (CH)
+    </p>
+  </div>`;
+
+  const textLines = [
+    `Kreativalab — Preventivo ${quote.number}`,
+    `Data: ${issueDate} | Valido fino al: ${quote.valid_until}`,
+    `Cliente: ${quote.client_name}${quote.client_company ? ` (${quote.client_company})` : ''}`,
+    '',
+    ...quote.items.map(
+      (i) =>
+        `- ${i.label} (${i.type === 'one_off' ? 'Una tantum' : 'Mensile'}): ${
+          i.price === null ? 'su richiesta' : `${formatChfEmail(i.price)}${i.type === 'monthly' ? '/mese' : ''}`
+        }`
+    ),
+    '',
+    ...(quote.discount_pct > 0 ? [`Sconto su voci una tantum: ${quote.discount_pct}%`] : []),
+    `Totale una tantum: ${formatChfEmail(quote.total_one_off)}`,
+    `Canone mensile: ${formatChfEmail(quote.total_monthly)}/mese`,
+    vatNote,
+  ].join('\n');
+
+  return sendTransactionalEmail({
+    to: clientEmail,
+    cc: agentEmail ? [agentEmail] : undefined,
+    subject: `Preventivo Kreativalab ${quote.number}`,
+    html,
+    text: textLines,
+    replyTo: agentEmail || BUSINESS_INFO.email,
   });
 }
