@@ -244,6 +244,24 @@ export function QuotesPanel({
     );
   }, [printQuote]);
 
+  const printPaymentSchedule = useMemo(() => {
+    if (!printQuote || printQuote.total_one_off <= 0) return [];
+    const terms = QUOTE_CONFIG.paymentTerms;
+    let allocated = 0;
+    return terms.map((term, index) => {
+      const isLast = index === terms.length - 1;
+      const amount = isLast
+        ? round2(printQuote.total_one_off - allocated)
+        : round2((printQuote.total_one_off * term.pct) / 100);
+      allocated = round2(allocated + amount);
+      return {
+        pct: term.pct,
+        label: term.label,
+        amount,
+      };
+    });
+  }, [printQuote]);
+
   return (
     <section className="space-y-6">
       {/* Form + Riepilogo live */}
@@ -723,6 +741,36 @@ export function QuotesPanel({
                   {QUOTE_CONFIG.vatNote} · Offerta valida fino al {printQuote.valid_until}
                 </p>
               </section>
+
+              {/* Condizioni di pagamento (solo se total_one_off > 0, senza provvigione) */}
+              {printQuote.total_one_off > 0 && (
+                <section className="rounded-lg bg-[#F8F7F4] border border-[#E5E2DC] p-4 text-xs space-y-2.5">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[#57534E]">
+                    Condizioni di pagamento
+                  </p>
+                  <div className="divide-y divide-[#E5E2DC]">
+                    {printPaymentSchedule.map((row, index) => (
+                      <div
+                        key={`${row.pct}-${index}`}
+                        className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-2 text-[#141210]">
+                          <span className="font-mono font-semibold text-[#0F766E] w-10 shrink-0">
+                            {row.pct}%
+                          </span>
+                          <span>{row.label}</span>
+                        </div>
+                        <span className="font-mono tabular-nums font-medium text-[#141210] whitespace-nowrap">
+                          {formatChf(row.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-[#57534E] pt-1 border-t border-[#E5E2DC]">
+                    {QUOTE_CONFIG.paymentNote}
+                  </p>
+                </section>
+              )}
             </article>
           </div>,
           document.body

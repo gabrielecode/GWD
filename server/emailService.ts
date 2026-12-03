@@ -260,17 +260,28 @@ function paramsTextFallback(html: string, _text?: string): string {
   return html;
 }
 
+function round2Email(amount: number): number {
+  return Math.round((Number(amount || 0) + Number.EPSILON) * 100) / 100;
+}
+
 function formatChfEmail(amount: number): string {
-  const num = Math.round((Number(amount || 0) + Number.EPSILON) * 100) / 100;
+  const num = round2Email(amount);
   const [intPart, decPart] = Math.abs(num).toFixed(2).split('.');
   const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, "'");
   return `${num < 0 ? '-' : ''}CHF ${grouped}.${decPart}`;
+}
+
+export interface QuotePaymentTerm {
+  readonly pct: number;
+  readonly label: string;
 }
 
 export interface SendQuoteEmailPayload {
   clientEmail: string;
   agentEmail?: string | null;
   vatNote: string;
+  paymentTerms?: readonly QuotePaymentTerm[];
+  paymentNote?: string;
   quote: {
     number: string;
     client_name: string;
@@ -289,7 +300,7 @@ export interface SendQuoteEmailPayload {
 }
 
 export async function sendQuoteEmail(payload: SendQuoteEmailPayload): Promise<EmailSendResult> {
-  const { quote, clientEmail, agentEmail, vatNote } = payload;
+  const { quote, clientEmail, agentEmail, vatNote, paymentTerms = [], paymentNote = '' } = payload;
   const issueDate = String(quote.created_at || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
 
   const itemRowsHtml = quote.items
@@ -316,6 +327,56 @@ export async function sendQuoteEmail(payload: SendQuoteEmailPayload): Promise<Em
       ? `<p style="margin:6px 0;font-size:13px;color:#0f766e;">
            <b>Sconto applicato (voci una tantum):</b> ${Number(quote.discount_pct)}%
          </p>`
+      : '';
+
+  const paymentSchedule =
+    quote.total_one_off > 0 && paymentTerms.length > 0
+      ? (() => {
+          let allocated = 0;
+          return paymentTerms.map((term, index) => {
+            const isLast = index === paymentTerms.length - 1;
+            const amount = isLast
+              ? round2Email(quote.total_one_off - allocated)
+              : round2Email((quote.total_one_off * term.pct) / 100);
+            allocated = round2Email(allocated + amount);
+            return {
+              pct: term.pct,
+              label: term.label,
+              amount,
+            };
+          });
+        })()
+      : [];
+
+  const paymentTermsHtml =
+    paymentSchedule.length > 0
+      ? `<div style="background:#f8f7f4;border:1px solid #e7e5e4;border-radius:6px;padding:14px 16px;margin:18px 0;">
+      <p style="margin:0 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;color:#57534e;">
+        Condizioni di pagamento
+      </p>
+      <table style="width:100%;border-collapse:collapse;">
+        <tbody>
+          ${paymentSchedule
+            .map(
+              (row, index) => `<tr>
+            <td style="padding:6px 0;${index > 0 ? 'border-top:1px solid #e7e5e4;' : ''}font-size:13px;color:#141210;">
+              <span style="font-family:monospace;font-weight:700;color:#0f766e;display:inline-block;width:44px;">${row.pct}%</span>
+              ${escapeHtml(row.label)}
+            </td>
+            <td style="padding:6px 0;${index > 0 ? 'border-top:1px solid #e7e5e4;' : ''}text-align:right;font-family:monospace;font-size:13px;font-weight:600;color:#141210;white-space:nowrap;">
+              ${escapeHtml(formatChfEmail(row.amount))}
+            </td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+      ${
+        paymentNote
+          ? `<p style="margin:10px 0 0;padding-top:8px;border-top:1px solid #e7e5e4;font-size:11px;color:#57534e;">${escapeHtml(paymentNote)}</p>`
+          : ''
+      }
+    </div>`
       : '';
 
   const html = `<div style="font-family:sans-serif;line-height:1.6;padding:24px;color:#141210;max-width:640px;margin:0 auto;background:#ffffff;">
@@ -350,6 +411,8 @@ export async function sendQuoteEmail(payload: SendQuoteEmailPayload): Promise<Em
       <p style="margin:8px 0 0;font-size:12px;color:#57534e;">${escapeHtml(vatNote)} · Offerta valida fino al ${escapeHtml(quote.valid_until)}</p>
     </div>
 
+    ${paymentTermsHtml}
+
     <p style="font-size:13px;color:#57534e;margin-top:20px;">
       Per qualsiasi domanda o per confermare il preventivo, può rispondere direttamente a questa email.
     </p>
@@ -374,6 +437,16 @@ export async function sendQuoteEmail(payload: SendQuoteEmailPayload): Promise<Em
     `Totale una tantum: ${formatChfEmail(quote.total_one_off)}`,
     `Canone mensile: ${formatChfEmail(quote.total_monthly)}/mese`,
     vatNote,
+    ...(paymentSchedule.length > 0
+      ? [
+          '',
+          'Condizioni di pagamento:',
+          ...paymentSchedule.map(
+            (row) => `- ${row.pct}% ${row.label}: ${formatChfEmail(row.amount)}`
+          ),
+          ...(paymentNote ? [paymentNote] : []),
+        ]
+      : []),
   ].join('\n');
 
   return sendTransactionalEmail({

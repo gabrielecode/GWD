@@ -784,6 +784,8 @@ export function createAffiliateRouter(): express.Router {
         clientEmail,
         agentEmail: req.authEmail || null,
         vatNote: QUOTE_CONFIG.vatNote,
+        paymentTerms: QUOTE_CONFIG.paymentTerms,
+        paymentNote: QUOTE_CONFIG.paymentNote,
         quote: {
           number: quoteRow.number,
           client_name: quoteRow.client_name,

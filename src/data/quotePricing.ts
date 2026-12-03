@@ -133,4 +133,10 @@ export const QUOTE_CONFIG = {
   maxDiscountPct: 10,
   validityDays: 30,
   vatNote: 'IVA non applicata (Kreativalab non è assoggettata all\'IVA)',
+  paymentTerms: [
+    { pct: 50, label: 'Acconto all\'accettazione del preventivo' },
+    { pct: 25, label: 'A stato di avanzamento lavori' },
+    { pct: 25, label: 'Saldo alla consegna / messa online' },
+  ],
+  paymentNote: 'Pagamento tramite bonifico o TWINT. Servizi ricorrenti: fatturazione mensile anticipata.',
 } as const;
