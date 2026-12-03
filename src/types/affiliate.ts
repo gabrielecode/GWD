@@ -181,8 +181,10 @@ export interface SharedDocument {
   file_name: string;
   file_type: string;
   file_size: number;
-  file_data: string;
+  file_data?: string;
   target_affiliate_id: string | null;
+  uploader_role: 'admin' | 'affiliate';
+  uploader_affiliate_id: string | null;
   uploaded_by: string;
   created_at: string;
 }

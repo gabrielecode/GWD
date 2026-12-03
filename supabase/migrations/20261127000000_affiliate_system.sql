@@ -480,10 +480,64 @@ create policy sales_affiliate_select on public.referral_sales
   for select to authenticated
   using (affiliate_id = public.current_affiliate_id());
 
+-- 9b. Table: shared_documents (PDF, images, files shared between admin & agents)
+create table if not exists public.shared_documents (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  file_name text not null,
+  file_type text not null,
+  file_size integer not null default 0,
+  file_data text not null,
+  target_affiliate_id uuid references public.affiliates(id) on delete cascade,
+  uploader_role text not null default 'admin' check (uploader_role in ('admin', 'affiliate')),
+  uploader_affiliate_id uuid references public.affiliates(id) on delete cascade,
+  uploaded_by text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_shared_documents_target on public.shared_documents (target_affiliate_id);
+create index if not exists idx_shared_documents_uploader on public.shared_documents (uploader_affiliate_id);
+
+alter table public.shared_documents enable row level security;
+
+drop policy if exists documents_admin_all on public.shared_documents;
+create policy documents_admin_all on public.shared_documents
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists documents_affiliate_select on public.shared_documents;
+create policy documents_affiliate_select on public.shared_documents
+  for select to authenticated
+  using (
+    target_affiliate_id is null
+    or target_affiliate_id = public.current_affiliate_id()
+    or uploader_affiliate_id = public.current_affiliate_id()
+  );
+
+drop policy if exists documents_affiliate_insert on public.shared_documents;
+create policy documents_affiliate_insert on public.shared_documents
+  for insert to authenticated
+  with check (
+    uploader_role = 'affiliate'
+    and uploader_affiliate_id = public.current_affiliate_id()
+    and target_affiliate_id = public.current_affiliate_id()
+  );
+
+drop policy if exists documents_affiliate_delete on public.shared_documents;
+create policy documents_affiliate_delete on public.shared_documents
+  for delete to authenticated
+  using (
+    uploader_role = 'affiliate'
+    and uploader_affiliate_id = public.current_affiliate_id()
+  );
+
 -- 10. Explicit Schema, Table, Sequence & Function Grants (Fixes Postgres 42501 permission denied for table affiliates)
 grant usage on schema public to postgres, anon, authenticated, service_role;
 
 grant all privileges on table public.admin_users to postgres, authenticated, service_role;
+grant all privileges on table public.shared_documents to postgres, anon, authenticated, service_role;
 grant all privileges on table public.affiliates to postgres, anon, authenticated, service_role;
 grant all privileges on table public.affiliate_applications to postgres, anon, authenticated, service_role;
 grant all privileges on table public.affiliate_leads to postgres, anon, authenticated, service_role;

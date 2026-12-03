@@ -30,6 +30,7 @@ import {
   updatePayoutStatus,
   createSharedDocument,
   deleteSharedDocument,
+  getSharedDocumentForDownload,
   listSharedDocuments,
 } from './affiliateService.js';
 import { verifySessionToken } from './auth.js';
@@ -251,7 +252,7 @@ export function createAffiliateRouter(): express.Router {
       next();
     });
   });
-  router.use(express.json({ limit: '1mb' }));
+  router.use(express.json({ limit: '6mb' }));
 
   // Public auth status & login routes
   router.get(
@@ -553,8 +554,27 @@ export function createAffiliateRouter(): express.Router {
     '/admin/documents',
     requireAdmin,
     asyncHandler(async (req, res) => {
-      const document = await createSharedDocument(req.body ?? {}, req.authEmail);
+      const document = await createSharedDocument(req.body ?? {}, {
+        role: 'admin',
+        email: req.authEmail || 'admin@kreativalab.ch',
+      });
       res.status(201).json({ document });
+    })
+  );
+
+  router.get(
+    '/admin/documents/:id/download',
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const file = await getSharedDocumentForDownload(String(req.params.id), 'admin');
+      const safeAscii = file.fileName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+      res.setHeader('Content-Type', file.fileType || 'application/octet-stream');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
+      );
+      res.setHeader('Content-Length', String(file.buffer.length));
+      res.send(file.buffer);
     })
   );
 
@@ -562,7 +582,7 @@ export function createAffiliateRouter(): express.Router {
     '/admin/documents/:id',
     requireAdmin,
     asyncHandler(async (req, res) => {
-      const result = await deleteSharedDocument(String(req.params.id));
+      const result = await deleteSharedDocument(String(req.params.id), { role: 'admin' });
       res.json(result);
     })
   );
@@ -607,6 +627,60 @@ export function createAffiliateRouter(): express.Router {
         agent_invoice_date: String(req.body?.agent_invoice_date ?? ''),
       });
       res.json({ payout });
+    })
+  );
+
+  router.get(
+    '/portal/documents',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const documents = await listSharedDocuments('affiliate', req.affiliateId!);
+      res.json({ documents });
+    })
+  );
+
+  router.post(
+    '/portal/documents',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const document = await createSharedDocument(req.body ?? {}, {
+        role: 'affiliate',
+        email: req.authEmail || 'agente',
+        affiliateId: req.affiliateId!,
+      });
+      res.status(201).json({ document });
+    })
+  );
+
+  router.get(
+    '/portal/documents/:id/download',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const file = await getSharedDocumentForDownload(
+        String(req.params.id),
+        'affiliate',
+        req.affiliateId!
+      );
+      const safeAscii = file.fileName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+      res.setHeader('Content-Type', file.fileType || 'application/octet-stream');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
+      );
+      res.setHeader('Content-Length', String(file.buffer.length));
+      res.send(file.buffer);
+    })
+  );
+
+  router.delete(
+    '/portal/documents/:id',
+    requireAffiliate,
+    asyncHandler(async (req, res) => {
+      const result = await deleteSharedDocument(String(req.params.id), {
+        role: 'affiliate',
+        affiliateId: req.affiliateId!,
+      });
+      res.json(result);
     })
   );
 

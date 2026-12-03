@@ -29,6 +29,7 @@ import {
   PAYOUT_STATUS_LABELS,
 } from '../lib/payoutCsvExport';
 import { AdminAuthGate } from '../components/affiliate/AdminAuthGate';
+import { DocumentsPanel } from '../components/affiliate/DocumentsPanel';
 import { WorkspaceBar } from '../components/affiliate/WorkspaceBar';
 
 interface AdminPayoutsViewProps {
@@ -76,6 +77,7 @@ function AdminPayoutsDashboard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<'payouts' | 'documents'>('payouts');
 
   // Modals
   const [invoicePayout, setInvoicePayout] = useState<AffiliatePayout | null>(null);
@@ -378,6 +380,43 @@ function AdminPayoutsDashboard({
           </div>
         </section>
 
+        {/* Section Switcher: Payouts vs Documents */}
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#1C1917] border border-[#292524] p-1 w-fit">
+          <button
+            type="button"
+            onClick={() => setActiveSection('payouts')}
+            className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              activeSection === 'payouts'
+                ? 'bg-[#FAFAF9] text-[#0C0A09] font-semibold'
+                : 'text-[#A8A29E] hover:text-[#FAFAF9]'
+            }`}
+          >
+            Liquidazioni &amp; Estratti ({overview?.payouts.length ?? 0})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('documents')}
+            className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              activeSection === 'documents'
+                ? 'bg-[#FAFAF9] text-[#0C0A09] font-semibold'
+                : 'text-[#A8A29E] hover:text-[#FAFAF9]'
+            }`}
+          >
+            Documenti &amp; File ({overview?.documents?.length ?? 0})
+          </button>
+        </div>
+
+        {activeSection === 'documents' ? (
+          <DocumentsPanel
+            mode="admin"
+            documents={overview?.documents ?? []}
+            affiliates={overview?.affiliates ?? []}
+            onRefresh={loadAll}
+            onError={setError}
+            onNotice={setNotice}
+          />
+        ) : (
+          <>
         {/* Monthly Statement Generator */}
         <section className="rounded-xl border border-[#292524] bg-[#1C1917] p-5 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#292524] pb-4">
@@ -697,6 +736,8 @@ function AdminPayoutsDashboard({
             )}
           </div>
         </section>
+          </>
+        )}
       </div>
 
       {/* MODAL: RECORD AGENT INVOICE */}

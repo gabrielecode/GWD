@@ -416,4 +416,51 @@ export const affiliateApi = {
       method: 'DELETE',
     });
   },
+
+  getPortalDocuments(): Promise<{ documents: SharedDocument[] }> {
+    return apiFetch<{ documents: SharedDocument[] }>('/portal/documents');
+  },
+
+  createPortalDocument(body: Record<string, unknown>): Promise<{ document: SharedDocument }> {
+    return apiFetch<{ document: SharedDocument }>('/portal/documents', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  deletePortalDocument(id: string): Promise<{ deleted_id: string }> {
+    return apiFetch<{ deleted_id: string }>(`/portal/documents/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async downloadDocumentBlob(
+    scope: 'admin' | 'portal',
+    documentId: string,
+    fallbackFileName: string
+  ): Promise<{ blob: Blob; fileName: string; fileType: string }> {
+    const headers = new Headers();
+    if (memoryToken) {
+      headers.set('Authorization', `Bearer ${memoryToken}`);
+    }
+    const res = await fetch(
+      `/api/affiliate/${scope}/documents/${encodeURIComponent(documentId)}/download`,
+      { headers }
+    );
+    if (!res.ok) {
+      const payload = await res.json().catch(() => ({}));
+      const message =
+        payload && typeof payload.error === 'string'
+          ? payload.error
+          : `Download fallito (HTTP ${res.status})`;
+      throw new Error(message);
+    }
+    const blob = await res.blob();
+    const contentType = res.headers.get('Content-Type') || blob.type || 'application/octet-stream';
+    return {
+      blob,
+      fileName: fallbackFileName,
+      fileType: contentType,
+    };
+  },
 };

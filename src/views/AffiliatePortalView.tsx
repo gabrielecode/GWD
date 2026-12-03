@@ -25,13 +25,14 @@ import {
   validateIban,
   validateVatNumber,
 } from '../lib/affiliateRules';
+import { DocumentsPanel } from '../components/affiliate/DocumentsPanel';
 import { WorkspaceBar } from '../components/affiliate/WorkspaceBar';
 
 interface AffiliatePortalViewProps {
   onNavigate: (path: string) => void;
 }
 
-type PortalTab = 'sales' | 'leads' | 'customers' | 'payouts' | 'profile';
+type PortalTab = 'sales' | 'leads' | 'customers' | 'payouts' | 'documents' | 'profile';
 
 const PAYOUT_LABELS: Record<PayoutStatus, string> = {
   draft: 'In preparazione',
@@ -879,6 +880,7 @@ export function AffiliatePortalView({ onNavigate }: AffiliatePortalViewProps) {
               { id: 'leads', label: `Lead 90gg (${portalData.leads.length})` },
               { id: 'customers', label: `Clienti (${portalData.customers.length})` },
               { id: 'payouts', label: `Estratti & Fatture (${portalData.payouts.length})` },
+              { id: 'documents', label: `Documenti (${portalData.documents?.length ?? 0})` },
               { id: 'profile', label: 'Dati Fiscali & IBAN' },
             ] as const
           ).map((t) => (
@@ -1250,7 +1252,19 @@ export function AffiliatePortalView({ onNavigate }: AffiliatePortalViewProps) {
           </section>
         )}
 
-        {/* PORTAL TAB 5: FISCAL & BANKING PROFILE */}
+        {/* PORTAL TAB 5: DOCUMENTS */}
+        {portalTab === 'documents' && (
+          <DocumentsPanel
+            mode="affiliate"
+            documents={portalData.documents ?? []}
+            currentAffiliateId={aff.id}
+            onRefresh={loadPortal}
+            onError={setError}
+            onNotice={setNotice}
+          />
+        )}
+
+        {/* PORTAL TAB 6: FISCAL & BANKING PROFILE */}
         {portalTab === 'profile' && (
           <form
             onSubmit={handleSaveProfile}

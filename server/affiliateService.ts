@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import crypto from 'node:crypto';
 import process from 'node:process';
 import {
@@ -216,9 +217,14 @@ create table if not exists public.shared_documents (
   file_size integer not null default 0,
   file_data text not null,
   target_affiliate_id uuid references public.affiliates(id) on delete cascade,
+  uploader_role text not null default 'admin',
+  uploader_affiliate_id uuid references public.affiliates(id) on delete cascade,
   uploaded_by text not null,
   created_at timestamptz not null default now()
 );
+
+alter table public.shared_documents add column if not exists uploader_role text not null default 'admin';
+alter table public.shared_documents add column if not exists uploader_affiliate_id uuid references public.affiliates(id) on delete cascade;
 
 -- 2. Normalizza eventuali utenti in auth.users e assegna claim app_metadata.role = 'admin'
 update auth.users
@@ -1067,7 +1073,6 @@ async function queryAllSupabaseTables(client: NonNullable<ReturnType<typeof getS
     client.from('referral_customers').select('*').order('created_at', { ascending: false }),
     client.from('referral_sales').select('*').order('created_at', { ascending: false }),
     client.from('affiliate_payouts').select('*').order('period_month', { ascending: false }),
-    client.from('shared_documents').select('*').order('created_at', { ascending: false }),
   ]);
 }
 
@@ -1118,7 +1123,7 @@ async function fetchAllCollections(options?: {
         };
 
         if (options?.allowPermissionErrorFallback) {
-          const [affRes, appRes, leadRes, custRes, saleRes, payRes, docRes] = results;
+          const [affRes, appRes, leadRes, custRes, saleRes, payRes] = results;
           return {
             storage_mode: 'supabase',
             affiliates: ((affRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as Affiliate[],
@@ -1127,7 +1132,7 @@ async function fetchAllCollections(options?: {
             customers: ((custRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as ReferralCustomer[],
             sales: ((saleRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as ReferralSale[],
             payouts: ((payRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as AffiliatePayout[],
-            documents: ((docRes.data ?? []) as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as SharedDocument[],
+            documents: [],
             db_permission_error: diagnostic,
           };
         }
@@ -1141,7 +1146,8 @@ async function fetchAllCollections(options?: {
       throw new ServiceError(500, firstError.message);
     }
 
-    const [affRes, appRes, leadRes, custRes, saleRes, payRes, docRes] = results;
+    const [affRes, appRes, leadRes, custRes, saleRes, payRes] = results;
+    const documents = await listSharedDocuments('admin').catch(() => []);
     return {
       storage_mode: 'supabase',
       affiliates: (affRes.data ?? []).map(mapSupabaseNumbers) as Affiliate[],
@@ -1150,7 +1156,7 @@ async function fetchAllCollections(options?: {
       customers: (custRes.data ?? []).map(mapSupabaseNumbers) as ReferralCustomer[],
       sales: (saleRes.data ?? []).map(mapSupabaseNumbers) as ReferralSale[],
       payouts: (payRes.data ?? []).map(mapSupabaseNumbers) as AffiliatePayout[],
-      documents: (docRes.data ?? []).map(mapSupabaseNumbers) as SharedDocument[],
+      documents,
       db_permission_error: null,
     };
   }
@@ -1168,18 +1174,7 @@ async function fetchAllCollections(options?: {
   const payouts = db
     .prepare('SELECT * FROM affiliate_payouts ORDER BY period_month DESC, created_at DESC')
     .all() as unknown as AffiliatePayout[];
-  const documents = (db.prepare('SELECT * FROM shared_documents ORDER BY created_at DESC').all() as Record<string, unknown>[]).map((r) => ({
-    id: String(r.id),
-    title: String(r.title),
-    description: r.description ? String(r.description) : null,
-    file_name: String(r.file_name),
-    file_type: String(r.file_type),
-    file_size: Number(r.file_size ?? 0),
-    file_data: String(r.file_data),
-    target_affiliate_id: r.target_affiliate_id ? String(r.target_affiliate_id) : null,
-    uploaded_by: String(r.uploaded_by),
-    created_at: String(r.created_at),
-  })) as SharedDocument[];
+  const documents = await listSharedDocuments('admin').catch(() => []);
 
   return {
     storage_mode: 'sqlite',
@@ -2853,48 +2848,70 @@ export async function updatePayoutStatus(
   return db.prepare('SELECT * FROM affiliate_payouts WHERE id = ?').get(payoutId) as unknown as AffiliatePayout;
 }
 
+const SHARED_DOC_METADATA_COLS =
+  'id, title, description, file_name, file_type, file_size, target_affiliate_id, uploader_role, uploader_affiliate_id, uploaded_by, created_at';
+
+const MAX_SHARED_DOCUMENT_BYTES = 3.2 * 1024 * 1024; // ~3.2 MB raw (~4.3 MB base64)
+
+function mapSharedDocumentRow(r: Record<string, unknown>): SharedDocument {
+  return {
+    id: String(r.id),
+    title: String(r.title),
+    description: r.description ? String(r.description) : null,
+    file_name: String(r.file_name),
+    file_type: String(r.file_type || 'application/octet-stream'),
+    file_size: Number(r.file_size ?? 0),
+    target_affiliate_id: r.target_affiliate_id ? String(r.target_affiliate_id) : null,
+    uploader_role: r.uploader_role === 'affiliate' ? 'affiliate' : 'admin',
+    uploader_affiliate_id: r.uploader_affiliate_id ? String(r.uploader_affiliate_id) : null,
+    uploaded_by: String(r.uploaded_by || 'admin'),
+    created_at: String(r.created_at),
+  };
+}
+
 export async function listSharedDocuments(
   authRole: 'admin' | 'affiliate',
   affiliateId?: string
 ): Promise<SharedDocument[]> {
   const supa = getSupabaseAdmin();
   if (supa) {
-    let query = supa.from('shared_documents').select('*').order('created_at', { ascending: false });
+    let query = supa
+      .from('shared_documents')
+      .select(SHARED_DOC_METADATA_COLS)
+      .order('created_at', { ascending: false });
     if (authRole === 'affiliate') {
       if (affiliateId) {
-        query = query.or(`target_affiliate_id.is.null,target_affiliate_id.eq.${affiliateId}`);
+        query = query.or(
+          `target_affiliate_id.is.null,target_affiliate_id.eq.${affiliateId},uploader_affiliate_id.eq.${affiliateId}`
+        );
       } else {
         query = query.is('target_affiliate_id', null);
       }
     }
     const { data, error } = await query;
     if (!error && data) {
-      return (data as Record<string, unknown>[]).map(mapSupabaseNumbers) as unknown as SharedDocument[];
+      return (data as unknown as Record<string, unknown>[]).map(mapSharedDocumentRow);
     }
+    return [];
   }
 
   try {
     const db = getSqliteDb();
     let rows: Array<Record<string, unknown>>;
     if (authRole === 'admin') {
-      rows = db.prepare('SELECT * FROM shared_documents ORDER BY created_at DESC').all() as Array<Record<string, unknown>>;
+      rows = db
+        .prepare(`SELECT ${SHARED_DOC_METADATA_COLS} FROM shared_documents ORDER BY created_at DESC`)
+        .all() as Array<Record<string, unknown>>;
     } else {
-      rows = db.prepare(
-        'SELECT * FROM shared_documents WHERE target_affiliate_id IS NULL OR target_affiliate_id = ? ORDER BY created_at DESC'
-      ).all(affiliateId || '') as Array<Record<string, unknown>>;
+      rows = db
+        .prepare(
+          `SELECT ${SHARED_DOC_METADATA_COLS} FROM shared_documents
+           WHERE target_affiliate_id IS NULL OR target_affiliate_id = ? OR uploader_affiliate_id = ?
+           ORDER BY created_at DESC`
+        )
+        .all(affiliateId || '', affiliateId || '') as Array<Record<string, unknown>>;
     }
-    return rows.map((r) => ({
-      id: String(r.id),
-      title: String(r.title),
-      description: r.description ? String(r.description) : null,
-      file_name: String(r.file_name),
-      file_type: String(r.file_type),
-      file_size: Number(r.file_size ?? 0),
-      file_data: String(r.file_data),
-      target_affiliate_id: r.target_affiliate_id ? String(r.target_affiliate_id) : null,
-      uploaded_by: String(r.uploaded_by),
-      created_at: String(r.created_at),
-    }));
+    return rows.map(mapSharedDocumentRow);
   } catch {
     return [];
   }
@@ -2910,91 +2927,193 @@ export async function createSharedDocument(
     file_data: string;
     target_affiliate_id?: string | null;
   },
-  uploadedBy: string
+  actor: {
+    role: 'admin' | 'affiliate';
+    email: string;
+    affiliateId?: string | null;
+  }
 ): Promise<SharedDocument> {
   const title = (input.title || '').trim();
   if (!title) {
     throw new ServiceError(400, 'Inserisci il titolo del documento.');
   }
-  const file_name = (input.file_name || '').trim();
-  const file_data = input.file_data;
+  const file_name = (input.file_name || '').trim().replace(/[/\\]/g, '_');
+  const file_data = typeof input.file_data === 'string' ? input.file_data.trim() : '';
   if (!file_name || !file_data) {
     throw new ServiceError(400, 'File non valido o dati mancanti.');
   }
 
+  const base64Match = /^data:([^;,]+)?;base64,([A-Za-z0-9+/=]+)$/.exec(file_data);
+  if (!base64Match) {
+    throw new ServiceError(400, 'Formato file non valido (richiesto encoding base64).');
+  }
+
+  const decodedBytes = Buffer.from(base64Match[2], 'base64');
+  if (decodedBytes.length === 0) {
+    throw new ServiceError(400, 'Il file selezionato è vuoto.');
+  }
+  if (decodedBytes.length > MAX_SHARED_DOCUMENT_BYTES) {
+    throw new ServiceError(
+      400,
+      `Il file supera la dimensione massima consentita di 3.2 MB (${(decodedBytes.length / (1024 * 1024)).toFixed(2)} MB).`
+    );
+  }
+
+  const isAffiliate = actor.role === 'affiliate';
+  const uploaderAffiliateId = isAffiliate ? actor.affiliateId || null : null;
+  const targetAffiliateId = isAffiliate
+    ? uploaderAffiliateId
+    : input.target_affiliate_id
+      ? String(input.target_affiliate_id)
+      : null;
+
   const id = crypto.randomUUID();
   const now = nowIso();
-  const doc: SharedDocument = {
+  const docMeta: SharedDocument = {
     id,
     title,
     description: input.description ? input.description.trim() : null,
     file_name,
-    file_type: input.file_type || 'application/octet-stream',
-    file_size: Number(input.file_size || 0),
-    file_data,
-    target_affiliate_id: input.target_affiliate_id ? String(input.target_affiliate_id) : null,
-    uploaded_by: uploadedBy,
+    file_type: (input.file_type || base64Match[1] || 'application/octet-stream').trim(),
+    file_size: decodedBytes.length,
+    target_affiliate_id: targetAffiliateId,
+    uploader_role: actor.role,
+    uploader_affiliate_id: uploaderAffiliateId,
+    uploaded_by: actor.email || (isAffiliate ? 'agente' : 'admin@kreativalab.ch'),
     created_at: now,
   };
 
   const supa = getSupabaseAdmin();
   if (supa) {
     const { error } = await supa.from('shared_documents').insert({
-      id: doc.id,
-      title: doc.title,
-      description: doc.description,
-      file_name: doc.file_name,
-      file_type: doc.file_type,
-      file_size: doc.file_size,
-      file_data: doc.file_data,
-      target_affiliate_id: doc.target_affiliate_id,
-      uploaded_by: doc.uploaded_by,
-      created_at: doc.created_at,
+      ...docMeta,
+      file_data,
     });
     if (error) {
-      throw new ServiceError(500, `Errore salvataggio documento su Supabase: ${error.message}`);
+      throw new ServiceError(
+        500,
+        `Errore salvataggio documento su Supabase: ${error.message}. Se la tabella shared_documents non esiste ancora, esegui lo script SQL di migrazione/riparazione.`
+      );
+    }
+    return docMeta;
+  }
+
+  const db = getSqliteDb();
+  db.prepare(
+    `INSERT INTO shared_documents (
+      id, title, description, file_name, file_type, file_size, file_data,
+      target_affiliate_id, uploader_role, uploader_affiliate_id, uploaded_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    docMeta.id,
+    docMeta.title,
+    docMeta.description,
+    docMeta.file_name,
+    docMeta.file_type,
+    docMeta.file_size,
+    file_data,
+    docMeta.target_affiliate_id,
+    docMeta.uploader_role,
+    docMeta.uploader_affiliate_id,
+    docMeta.uploaded_by,
+    docMeta.created_at
+  );
+
+  return docMeta;
+}
+
+export async function getSharedDocumentForDownload(
+  documentId: string,
+  authRole: 'admin' | 'affiliate',
+  affiliateId?: string
+): Promise<{ fileName: string; fileType: string; buffer: Buffer }> {
+  const id = (documentId || '').trim();
+  if (!id) throw new ServiceError(400, 'ID documento non valido.');
+
+  let row: Record<string, unknown> | null = null;
+  const supa = getSupabaseAdmin();
+  if (supa) {
+    const { data, error } = await supa
+      .from('shared_documents')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new ServiceError(500, error.message);
+    row = (data as Record<string, unknown> | null) ?? null;
+  } else {
+    const db = getSqliteDb();
+    row = (db.prepare('SELECT * FROM shared_documents WHERE id = ?').get(id) as Record<string, unknown> | undefined) ?? null;
+  }
+
+  if (!row) {
+    throw new ServiceError(404, 'Documento non trovato.');
+  }
+
+  const doc = mapSharedDocumentRow(row);
+  if (authRole === 'affiliate') {
+    const allowed =
+      doc.target_affiliate_id === null ||
+      (Boolean(affiliateId) &&
+        (doc.target_affiliate_id === affiliateId || doc.uploader_affiliate_id === affiliateId));
+    if (!allowed) {
+      throw new ServiceError(403, 'Accesso negato a questo documento.');
     }
   }
 
-  try {
-    const db = getSqliteDb();
-    db.prepare(
-      'INSERT INTO shared_documents (id, title, description, file_name, file_type, file_size, file_data, target_affiliate_id, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(
-      doc.id,
-      doc.title,
-      doc.description,
-      doc.file_name,
-      doc.file_type,
-      doc.file_size,
-      doc.file_data,
-      doc.target_affiliate_id,
-      doc.uploaded_by,
-      doc.created_at
-    );
-  } catch {
-    // ignore if SQLite unavailable
-  }
+  const rawData = String(row.file_data || '');
+  const match = /^data:([^;,]+)?;base64,([A-Za-z0-9+/=]+)$/.exec(rawData);
+  const buffer = match ? Buffer.from(match[2], 'base64') : Buffer.from(rawData, 'base64');
 
-  return doc;
+  return {
+    fileName: doc.file_name,
+    fileType: doc.file_type || match?.[1] || 'application/octet-stream',
+    buffer,
+  };
 }
 
-export async function deleteSharedDocument(documentId: string): Promise<{ deleted_id: string }> {
+export async function deleteSharedDocument(
+  documentId: string,
+  actor: { role: 'admin' | 'affiliate'; affiliateId?: string | null }
+): Promise<{ deleted_id: string }> {
   const id = (documentId || '').trim();
   if (!id) throw new ServiceError(400, 'ID documento non valido.');
 
   const supa = getSupabaseAdmin();
   if (supa) {
-    await supa.from('shared_documents').delete().eq('id', id);
+    const { data: existing, error: fetchErr } = await supa
+      .from('shared_documents')
+      .select(SHARED_DOC_METADATA_COLS)
+      .eq('id', id)
+      .maybeSingle();
+    if (fetchErr) throw new ServiceError(500, fetchErr.message);
+    if (!existing) throw new ServiceError(404, 'Documento non trovato.');
+
+    const meta = mapSharedDocumentRow(existing as unknown as Record<string, unknown>);
+    if (actor.role === 'affiliate') {
+      if (meta.uploader_role !== 'affiliate' || meta.uploader_affiliate_id !== actor.affiliateId) {
+        throw new ServiceError(403, 'Puoi eliminare solo i documenti caricati da te.');
+      }
+    }
+
+    const { error: delErr } = await supa.from('shared_documents').delete().eq('id', id);
+    if (delErr) throw new ServiceError(500, delErr.message);
+    return { deleted_id: id };
   }
 
-  try {
-    const db = getSqliteDb();
-    db.prepare('DELETE FROM shared_documents WHERE id = ?').run(id);
-  } catch {
-    // ignore if SQLite unavailable
+  const db = getSqliteDb();
+  const existing = db
+    .prepare(`SELECT ${SHARED_DOC_METADATA_COLS} FROM shared_documents WHERE id = ?`)
+    .get(id) as Record<string, unknown> | undefined;
+  if (!existing) throw new ServiceError(404, 'Documento non trovato.');
+
+  const meta = mapSharedDocumentRow(existing);
+  if (actor.role === 'affiliate') {
+    if (meta.uploader_role !== 'affiliate' || meta.uploader_affiliate_id !== actor.affiliateId) {
+      throw new ServiceError(403, 'Puoi eliminare solo i documenti caricati da te.');
+    }
   }
 
+  db.prepare('DELETE FROM shared_documents WHERE id = ?').run(id);
   return { deleted_id: id };
 }
 

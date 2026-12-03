@@ -349,12 +349,27 @@ export function getSqliteDb(): SqliteDatabaseLike {
       file_size INTEGER NOT NULL DEFAULT 0,
       file_data TEXT NOT NULL,
       target_affiliate_id TEXT REFERENCES affiliates(id) ON DELETE CASCADE,
+      uploader_role TEXT NOT NULL DEFAULT 'admin' CHECK (uploader_role IN ('admin', 'affiliate')),
+      uploader_affiliate_id TEXT REFERENCES affiliates(id) ON DELETE CASCADE,
       uploaded_by TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_shared_docs_target ON shared_documents (target_affiliate_id);
   `);
+
+  try {
+    const docCols = db.prepare('PRAGMA table_info(shared_documents)').all() as Array<{ name?: string }>;
+    const colNames = new Set(docCols.map((c) => c.name));
+    if (!colNames.has('uploader_role')) {
+      db.exec(`ALTER TABLE shared_documents ADD COLUMN uploader_role TEXT NOT NULL DEFAULT 'admin';`);
+    }
+    if (!colNames.has('uploader_affiliate_id')) {
+      db.exec(`ALTER TABLE shared_documents ADD COLUMN uploader_affiliate_id TEXT REFERENCES affiliates(id) ON DELETE CASCADE;`);
+    }
+  } catch {
+    // ignore pragma/alter errors
+  }
 
   sqliteDb = db;
   return sqliteDb;
