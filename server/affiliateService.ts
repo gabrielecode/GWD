@@ -2476,6 +2476,245 @@ export async function createQuote(input: CreateQuoteInput): Promise<Quote> {
   return mapQuoteRow(createdRow);
 }
 
+const VALID_QUOTE_STATUSES: ReadonlySet<QuoteStatus> = new Set([
+  'draft',
+  'pending_review',
+  'sent',
+  'accepted',
+  'rejected',
+]);
+
+export async function listAllQuotes(filters?: {
+  status?: QuoteStatus;
+  affiliate_id?: string;
+}): Promise<Quote[]> {
+  const statusFilter = filters?.status;
+  if (statusFilter && !VALID_QUOTE_STATUSES.has(statusFilter)) {
+    throw new ServiceError(400, 'Stato preventivo non valido.');
+  }
+  const affiliateFilter = filters?.affiliate_id?.trim() || undefined;
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    let query = supabase
+      .from('quotes')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (statusFilter) {
+      query = query.eq('status', statusFilter);
+    }
+    if (affiliateFilter) {
+      query = query.eq('affiliate_id', affiliateFilter);
+    }
+    const { data, error } = await query;
+    if (error) throw new ServiceError(400, error.message);
+    return (data ?? []).map((row) => mapQuoteRow(row as Record<string, unknown>));
+  }
+
+  const db = getSqliteDb();
+  ensureSqliteQuotesTable(db);
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  if (statusFilter) {
+    conditions.push('status = ?');
+    params.push(statusFilter);
+  }
+  if (affiliateFilter) {
+    conditions.push('affiliate_id = ?');
+    params.push(affiliateFilter);
+  }
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const rows = db
+    .prepare(`SELECT * FROM quotes ${whereClause} ORDER BY created_at DESC`)
+    .all(...params) as Array<Record<string, unknown>>;
+  return rows.map(mapQuoteRow);
+}
+
+export async function approvePendingQuote(
+  quoteId: string,
+  itemPrices: Record<string, unknown>
+): Promise<Quote> {
+  const id = (quoteId || '').trim();
+  if (!id) {
+    throw new ServiceError(400, 'ID preventivo mancante.');
+  }
+  if (!itemPrices || typeof itemPrices !== 'object' || Array.isArray(itemPrices)) {
+    throw new ServiceError(400, 'Formato prezzi voci non valido.');
+  }
+
+  const supabase = getSupabaseAdmin();
+  let current: Quote | null = null;
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('quotes')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new ServiceError(400, error.message);
+    if (data) {
+      current = mapQuoteRow(data as Record<string, unknown>);
+    }
+  } else {
+    const db = getSqliteDb();
+    ensureSqliteQuotesTable(db);
+    const row = db
+      .prepare('SELECT * FROM quotes WHERE id = ?')
+      .get(id) as Record<string, unknown> | undefined;
+    if (row) {
+      current = mapQuoteRow(row);
+    }
+  }
+
+  if (!current) {
+    throw new ServiceError(404, 'Preventivo non trovato.');
+  }
+  if (current.status !== 'pending_review') {
+    throw new ServiceError(
+      400,
+      'Solo i preventivi in stato "In validazione" (pending_review) possono essere approvati.'
+    );
+  }
+
+  let oneOffSubtotal = 0;
+  let monthlySubtotal = 0;
+
+  const updatedItems: QuoteItemSnapshot[] = current.items.map((item) => {
+    let resolvedPrice: number;
+    if (item.price === null) {
+      const rawVal = itemPrices[item.id];
+      if (rawVal === undefined || rawVal === null || rawVal === '') {
+        throw new ServiceError(
+          400,
+          `Inserisci un prezzo valido per la voce su richiesta "${item.label}".`
+        );
+      }
+      const parsed = Number(rawVal);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        throw new ServiceError(
+          400,
+          `Prezzo non valido per "${item.label}": deve essere un numero >= 0.`
+        );
+      }
+      resolvedPrice = round2(parsed);
+    } else {
+      resolvedPrice = round2(item.price);
+    }
+
+    if (item.type === 'one_off') {
+      oneOffSubtotal = round2(oneOffSubtotal + resolvedPrice);
+    } else {
+      monthlySubtotal = round2(monthlySubtotal + resolvedPrice);
+    }
+
+    return {
+      ...item,
+      price: resolvedPrice,
+    };
+  });
+
+  const discountPct = Math.min(Math.max(Number(current.discount_pct ?? 0), 0), QUOTE_CONFIG.maxDiscountPct);
+  const totalOneOff = round2(oneOffSubtotal * (1 - discountPct / 100));
+  const totalMonthly = round2(monthlySubtotal);
+  const nowStr = nowIso();
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('quotes')
+      .update({
+        items: updatedItems,
+        total_one_off: totalOneOff,
+        total_monthly: totalMonthly,
+        status: 'draft',
+        updated_at: nowStr,
+      })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new ServiceError(400, error.message);
+    return mapQuoteRow(data as Record<string, unknown>);
+  }
+
+  const db = getSqliteDb();
+  ensureSqliteQuotesTable(db);
+  db.prepare(
+    `UPDATE quotes
+     SET items = ?, total_one_off = ?, total_monthly = ?, status = ?, updated_at = ?
+     WHERE id = ?`
+  ).run(JSON.stringify(updatedItems), totalOneOff, totalMonthly, 'draft', nowStr, id);
+
+  const updatedRow = db.prepare('SELECT * FROM quotes WHERE id = ?').get(id) as Record<string, unknown>;
+  return mapQuoteRow(updatedRow);
+}
+
+export async function updateAdminQuoteStatus(
+  quoteId: string,
+  nextStatus: 'accepted' | 'rejected'
+): Promise<Quote> {
+  const id = (quoteId || '').trim();
+  if (!id) {
+    throw new ServiceError(400, 'ID preventivo mancante.');
+  }
+  if (nextStatus !== 'accepted' && nextStatus !== 'rejected') {
+    throw new ServiceError(400, 'Stato destinazione non valido: usa accepted oppure rejected.');
+  }
+
+  const supabase = getSupabaseAdmin();
+  let current: Quote | null = null;
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('quotes')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new ServiceError(400, error.message);
+    if (data) {
+      current = mapQuoteRow(data as Record<string, unknown>);
+    }
+  } else {
+    const db = getSqliteDb();
+    ensureSqliteQuotesTable(db);
+    const row = db
+      .prepare('SELECT * FROM quotes WHERE id = ?')
+      .get(id) as Record<string, unknown> | undefined;
+    if (row) {
+      current = mapQuoteRow(row);
+    }
+  }
+
+  if (!current) {
+    throw new ServiceError(404, 'Preventivo non trovato.');
+  }
+  if (current.status === 'pending_review' || current.items.some((item) => item.price === null)) {
+    throw new ServiceError(
+      400,
+      'Valorizza e approva prima le voci "su richiesta" prima di chiudere il preventivo.'
+    );
+  }
+
+  const nowStr = nowIso();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('quotes')
+      .update({
+        status: nextStatus,
+        updated_at: nowStr,
+      })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new ServiceError(400, error.message);
+    return mapQuoteRow(data as Record<string, unknown>);
+  }
+
+  const db = getSqliteDb();
+  ensureSqliteQuotesTable(db);
+  db.prepare('UPDATE quotes SET status = ?, updated_at = ? WHERE id = ?').run(nextStatus, nowStr, id);
+  const updatedRow = db.prepare('SELECT * FROM quotes WHERE id = ?').get(id) as Record<string, unknown>;
+  return mapQuoteRow(updatedRow);
+}
+
 // ---------- CUSTOMERS ----------
 
 export async function createCustomer(input: {

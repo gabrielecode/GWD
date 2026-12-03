@@ -1,5 +1,6 @@
 import express, { NextFunction, Request, Response } from 'express';
 import {
+  approvePendingQuote,
   createAdminAccount,
   createAffiliate,
   createCustomer,
@@ -13,10 +14,12 @@ import {
   getAffiliatePortalData,
   getAuthConfigStatus,
   listAdminAccounts,
+  listAllQuotes,
   listMyQuotes,
   loginAdminLocal,
   loginAffiliateLocal,
   previewMonthlyPayouts,
+  QuoteStatus,
   registerAffiliateAccount,
   removeAdminAccount,
   resendAffiliateNotifications,
@@ -27,6 +30,7 @@ import {
   setupInitialAdminPassword,
   submitAffiliateInvoice,
   submitApplication,
+  updateAdminQuoteStatus,
   updateAffiliate,
   updateLeadStatus,
   updatePayoutStatus,
@@ -483,6 +487,55 @@ export function createAffiliateRouter(): express.Router {
       }
       const lead = await updateLeadStatus(String(req.params.id), status, req.body?.notes);
       res.json({ lead });
+    })
+  );
+
+  router.get(
+    '/admin/quotes',
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const rawStatus = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+      const rawAffiliateId =
+        typeof req.query.affiliate_id === 'string' ? req.query.affiliate_id.trim() : '';
+      if (
+        rawStatus &&
+        !['draft', 'pending_review', 'sent', 'accepted', 'rejected'].includes(rawStatus)
+      ) {
+        throw new ServiceError(400, 'Filtro stato preventivo non valido.');
+      }
+      const quotes = await listAllQuotes({
+        status: rawStatus ? (rawStatus as QuoteStatus) : undefined,
+        affiliate_id: rawAffiliateId || undefined,
+      });
+      res.json({ quotes });
+    })
+  );
+
+  router.post(
+    '/admin/quotes/:id/approve',
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const itemPrices =
+        req.body?.item_prices &&
+        typeof req.body.item_prices === 'object' &&
+        !Array.isArray(req.body.item_prices)
+          ? (req.body.item_prices as Record<string, unknown>)
+          : {};
+      const quote = await approvePendingQuote(String(req.params.id), itemPrices);
+      res.json({ quote });
+    })
+  );
+
+  router.patch(
+    '/admin/quotes/:id/status',
+    requireAdmin,
+    asyncHandler(async (req, res) => {
+      const status = req.body?.status;
+      if (status !== 'accepted' && status !== 'rejected') {
+        throw new ServiceError(400, 'Stato preventivo non valido (usa accepted o rejected).');
+      }
+      const quote = await updateAdminQuoteStatus(String(req.params.id), status);
+      res.json({ quote });
     })
   );
 

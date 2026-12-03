@@ -24,7 +24,7 @@ import {
   AffiliateStatus,
   LeadStatus,
 } from '../types/affiliate';
-import { affiliateApi } from '../lib/affiliateClient';
+import { affiliateApi, getMemoryToken, Quote, QuoteStatus } from '../lib/affiliateClient';
 import {
   calculateCommissionBreakdown,
   formatChf,
@@ -50,7 +50,15 @@ interface AdminAffiliatesViewProps {
   onNavigate: (path: string) => void;
 }
 
-type AdminTab = 'affiliates' | 'applications' | 'leads' | 'sales' | 'payouts' | 'admins' | 'documents';
+type AdminTab =
+  | 'affiliates'
+  | 'applications'
+  | 'leads'
+  | 'quotes'
+  | 'sales'
+  | 'payouts'
+  | 'admins'
+  | 'documents';
 
 const STATUS_LABELS: Record<AffiliateStatus, string> = {
   active: 'Attivo',
@@ -64,6 +72,14 @@ const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   won: 'Acquisito',
   lost: 'Perso',
   expired: 'Scaduto (90gg)',
+};
+
+const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
+  pending_review: 'In validazione',
+  draft: 'Bozza',
+  sent: 'Inviato',
+  accepted: 'Accettato',
+  rejected: 'Rifiutato',
 };
 
 export function AdminAffiliatesView({ onNavigate }: AdminAffiliatesViewProps) {
@@ -121,6 +137,14 @@ function AdminAffiliatesDashboard({
   const [reverseReason, setReverseReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [docUploadSignal, setDocUploadSignal] = useState(0);
+
+  // Quotes state & filters
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [quotesLoading, setQuotesLoading] = useState(false);
+  const [quoteStatusFilter, setQuoteStatusFilter] = useState<'all' | QuoteStatus>('all');
+  const [quoteAffiliateFilter, setQuoteAffiliateFilter] = useState<string>('all');
+  const [pendingItemPrices, setPendingItemPrices] = useState<Record<string, Record<string, string>>>({});
+  const [quoteBusyId, setQuoteBusyId] = useState<string | null>(null);
 
   // Affiliate Form state
   const [affForm, setAffForm] = useState({
@@ -209,9 +233,31 @@ function AdminAffiliatesDashboard({
     }
   }, []);
 
+  const loadQuotes = useCallback(async () => {
+    setQuotesLoading(true);
+    try {
+      const token = getMemoryToken();
+      const res = await fetch('/api/affiliate/admin/quotes', {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const payload = (await res.json().catch(() => ({}))) as { quotes?: Quote[]; error?: string };
+      if (!res.ok) {
+        throw new Error(payload.error || 'Errore nel caricamento dei preventivi.');
+      }
+      setQuotes(Array.isArray(payload.quotes) ? payload.quotes : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Errore nel caricamento dei preventivi.');
+    } finally {
+      setQuotesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadOverview();
-  }, [loadOverview]);
+    void loadQuotes();
+  }, [loadOverview, loadQuotes]);
 
   const affiliateById = useMemo(() => {
     const map = new Map<string, Affiliate>();
@@ -233,6 +279,30 @@ function AdminAffiliatesDashboard({
         (a.company_name || '').toLowerCase().includes(q)
     );
   }, [data?.affiliates, search]);
+
+  const filteredQuotes = useMemo(() => {
+    const qText = search.trim().toLowerCase();
+    return quotes.filter((quote) => {
+      if (quoteStatusFilter !== 'all' && quote.status !== quoteStatusFilter) {
+        return false;
+      }
+      if (quoteAffiliateFilter !== 'all' && quote.affiliate_id !== quoteAffiliateFilter) {
+        return false;
+      }
+      if (qText) {
+        const aff = affiliateById.get(quote.affiliate_id);
+        const matchesSearch =
+          quote.number.toLowerCase().includes(qText) ||
+          quote.client_name.toLowerCase().includes(qText) ||
+          (quote.client_company || '').toLowerCase().includes(qText) ||
+          (quote.client_email || '').toLowerCase().includes(qText) ||
+          (aff?.name || '').toLowerCase().includes(qText) ||
+          (aff?.code || '').toLowerCase().includes(qText);
+        if (!matchesSearch) return false;
+      }
+      return true;
+    });
+  }, [quotes, quoteStatusFilter, quoteAffiliateFilter, search, affiliateById]);
 
   const ibanCheck = useMemo(
     () => (affForm.iban.trim() ? validateIban(affForm.iban) : null),
@@ -679,6 +749,98 @@ function AdminAffiliatesDashboard({
     }
   };
 
+  const handleSetPendingItemPrice = (quoteId: string, itemId: string, value: string) => {
+    setPendingItemPrices((prev) => ({
+      ...prev,
+      [quoteId]: {
+        ...(prev[quoteId] ?? {}),
+        [itemId]: value,
+      },
+    }));
+  };
+
+  const handleApproveQuote = async (quote: Quote) => {
+    if (quoteBusyId) return;
+    const priceInputs = pendingItemPrices[quote.id] ?? {};
+    const itemPricesPayload: Record<string, number> = {};
+
+    for (const item of quote.items) {
+      if (item.price === null) {
+        const raw = (priceInputs[item.id] ?? '').trim();
+        const parsed = Number(raw);
+        if (!raw || !Number.isFinite(parsed) || parsed < 0) {
+          setError(
+            `Inserisci un prezzo valido (>= 0 CHF) per la voce "${item.label}" del preventivo ${quote.number}.`
+          );
+          return;
+        }
+        itemPricesPayload[item.id] = parsed;
+      }
+    }
+
+    setQuoteBusyId(quote.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const token = getMemoryToken();
+      const res = await fetch(`/api/affiliate/admin/quotes/${encodeURIComponent(quote.id)}/approve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ item_prices: itemPricesPayload }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { quote?: Quote; error?: string };
+      if (!res.ok || !payload.quote) {
+        throw new Error(payload.error || 'Approvazione preventivo non riuscita.');
+      }
+      setQuotes((prev) => prev.map((q) => (q.id === quote.id ? payload.quote! : q)));
+      setPendingItemPrices((prev) => {
+        const next = { ...prev };
+        delete next[quote.id];
+        return next;
+      });
+      setNotice(
+        `Preventivo ${payload.quote.number} approvato e ricalcolato lato server: ora è in stato Bozza (pronto per l'invio al cliente).`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Approvazione preventivo non riuscita.');
+    } finally {
+      setQuoteBusyId(null);
+    }
+  };
+
+  const handleUpdateQuoteStatus = async (quote: Quote, status: 'accepted' | 'rejected') => {
+    if (quoteBusyId) return;
+    setQuoteBusyId(quote.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const token = getMemoryToken();
+      const res = await fetch(`/api/affiliate/admin/quotes/${encodeURIComponent(quote.id)}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { quote?: Quote; error?: string };
+      if (!res.ok || !payload.quote) {
+        throw new Error(payload.error || 'Aggiornamento stato preventivo non riuscito.');
+      }
+      setQuotes((prev) => prev.map((q) => (q.id === quote.id ? payload.quote! : q)));
+      setNotice(
+        `Preventivo ${payload.quote.number} aggiornato a "${QUOTE_STATUS_LABELS[payload.quote.status]}".`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Aggiornamento stato preventivo non riuscito.');
+    } finally {
+      setQuoteBusyId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen pb-16">
       <WorkspaceBar
@@ -704,10 +866,16 @@ function AdminAffiliatesDashboard({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => void loadOverview()}
+              onClick={() => {
+                void loadOverview();
+                void loadQuotes();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#292524] bg-[#1C1917] px-3.5 py-2 text-xs font-medium text-[#FAFAF9] hover:border-[#2DD4BF] transition-colors cursor-pointer min-h-[40px]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading || quotesLoading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
               <span>Aggiorna</span>
             </button>
             <button
@@ -905,6 +1073,7 @@ function AdminAffiliatesDashboard({
                 { id: 'affiliates', label: `Agenti (${data?.affiliates.length ?? 0})` },
                 { id: 'applications', label: `Candidature (${data?.applications.length ?? 0})` },
                 { id: 'leads', label: `Lead 90gg (${data?.leads.length ?? 0})` },
+                { id: 'quotes', label: `Preventivi (${quotes.length})` },
                 { id: 'sales', label: `Clienti & Vendite (${data?.sales.length ?? 0})` },
                 { id: 'payouts', label: `Payouts (${data?.payouts.length ?? 0})` },
                 { id: 'admins', label: `Team Admin (${data?.admins?.length ?? 1})` },
@@ -1233,6 +1402,234 @@ function AdminAffiliatesDashboard({
                                   </option>
                                 ))}
                               </select>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* TAB: QUOTES (PREVENTIVI AGENTI) */}
+        {tab === 'quotes' && (
+          <section aria-label="Preventivi Agenti" className="space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-semibold text-[#FAFAF9]">
+                  Preventivi ({filteredQuotes.length}
+                  {filteredQuotes.length !== quotes.length ? ` su ${quotes.length}` : ''})
+                </h2>
+                <p className="text-xs text-[#A8A29E]">
+                  Valida i prezzi delle voci &ldquo;su richiesta&rdquo; (ricalcolo automatico lato server), monitora gli invii e aggiorna l&rsquo;esito (Accettato / Rifiutato).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Filtra per stato preventivo"
+                  value={quoteStatusFilter}
+                  onChange={(e) => setQuoteStatusFilter(e.target.value as 'all' | QuoteStatus)}
+                  className="rounded-lg border border-[#292524] bg-[#1C1917] px-3 py-2 text-xs text-[#FAFAF9] focus:border-[#2DD4BF] focus:outline-none min-h-[38px]"
+                >
+                  <option value="all">Tutti gli stati</option>
+                  <option value="pending_review">In validazione (pending_review)</option>
+                  <option value="draft">Bozza (draft)</option>
+                  <option value="sent">Inviato (sent)</option>
+                  <option value="accepted">Accettato (accepted)</option>
+                  <option value="rejected">Rifiutato (rejected)</option>
+                </select>
+                <select
+                  aria-label="Filtra per agente"
+                  value={quoteAffiliateFilter}
+                  onChange={(e) => setQuoteAffiliateFilter(e.target.value)}
+                  className="rounded-lg border border-[#292524] bg-[#1C1917] px-3 py-2 text-xs text-[#FAFAF9] focus:border-[#2DD4BF] focus:outline-none min-h-[38px]"
+                >
+                  <option value="all">Tutti gli agenti</option>
+                  {(data?.affiliates ?? []).map((aff) => (
+                    <option key={aff.id} value={aff.id}>
+                      {aff.name} ({aff.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#292524] bg-[#1C1917] overflow-hidden">
+              {quotesLoading && quotes.length === 0 ? (
+                <div className="p-8 text-center text-xs text-[#A8A29E]">
+                  Caricamento preventivi...
+                </div>
+              ) : filteredQuotes.length === 0 ? (
+                <div className="p-10 text-center text-xs text-[#A8A29E]">
+                  Nessun preventivo trovato con i filtri selezionati.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#292524] text-[#A8A29E]">
+                        <th className="py-3 px-4 font-medium">Numero &amp; Date</th>
+                        <th className="py-3 px-4 font-medium">Agente</th>
+                        <th className="py-3 px-4 font-medium">Cliente</th>
+                        <th className="py-3 px-4 font-medium">Voci &amp; Valorizzazione</th>
+                        <th className="py-3 px-4 font-medium text-right">Totali</th>
+                        <th className="py-3 px-4 font-medium">Stato</th>
+                        <th className="py-3 px-4 font-medium text-right">Azioni</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#292524]">
+                      {filteredQuotes.map((q) => {
+                        const aff = affiliateById.get(q.affiliate_id);
+                        const isBusyRow = quoteBusyId === q.id;
+                        const rowPriceInputs = pendingItemPrices[q.id] ?? {};
+                        return (
+                          <tr key={q.id} className="hover:bg-[#0C0A09]/40 align-top">
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <div className="font-mono font-semibold text-[#2DD4BF]">
+                                {q.number}
+                              </div>
+                              <div className="text-[11px] text-[#A8A29E] font-mono mt-0.5">
+                                Creato: {q.created_at.slice(0, 10)}
+                              </div>
+                              <div className="text-[11px] text-[#A8A29E] font-mono">
+                                Valido fino: {q.valid_until}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="font-medium text-[#FAFAF9]">
+                                {aff?.name || q.affiliate_id}
+                              </div>
+                              <div className="text-[11px] font-mono text-[#2DD4BF]">
+                                {aff?.code || ''}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="font-medium text-[#FAFAF9]">{q.client_name}</div>
+                              {q.client_company && (
+                                <div className="text-[11px] text-[#A8A29E]">{q.client_company}</div>
+                              )}
+                              <div className="text-[11px] text-[#A8A29E] mt-0.5">
+                                {q.client_email || '—'}
+                                {q.client_phone ? ` · ${q.client_phone}` : ''}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 min-w-[260px]">
+                              <div className="space-y-1.5">
+                                {q.items.map((item) => (
+                                  <div
+                                    key={item.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#292524] bg-[#0C0A09]/70 px-2.5 py-1.5"
+                                  >
+                                    <div>
+                                      <span className="text-[#FAFAF9]">{item.label}</span>
+                                      <span className="ml-1.5 text-[10px] text-[#A8A29E]">
+                                        ({item.type === 'one_off' ? 'Una tantum' : 'Mensile'})
+                                      </span>
+                                    </div>
+                                    {item.price === null ? (
+                                      q.status === 'pending_review' ? (
+                                        <div className="flex items-center gap-1">
+                                          <span className="text-[10px] text-[#FBBF24]">CHF</span>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            step="10"
+                                            placeholder="Prezzo"
+                                            aria-label={`Prezzo CHF per ${item.label} (${q.number})`}
+                                            value={rowPriceInputs[item.id] ?? ''}
+                                            onChange={(e) =>
+                                              handleSetPendingItemPrice(q.id, item.id, e.target.value)
+                                            }
+                                            className="w-24 rounded border border-[#FBBF24]/50 bg-[#1C1917] px-2 py-1 text-right font-mono text-xs text-[#FAFAF9] focus:border-[#2DD4BF] focus:outline-none"
+                                          />
+                                        </div>
+                                      ) : (
+                                        <span className="font-mono text-[11px] text-[#FBBF24]">
+                                          su richiesta
+                                        </span>
+                                      )
+                                    ) : (
+                                      <span className="font-mono text-[11px] text-[#FAFAF9] tabular-nums">
+                                        {formatChf(item.price)}
+                                        {item.type === 'monthly' ? '/mese' : ''}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                              <div className="font-semibold text-[#FAFAF9]">
+                                {formatChf(q.total_one_off)}
+                              </div>
+                              <div className="text-[11px] text-[#A8A29E]">
+                                + {formatChf(q.total_monthly)}/mese
+                              </div>
+                              {q.discount_pct > 0 && (
+                                <div className="text-[11px] text-[#2DD4BF]">
+                                  Sconto {q.discount_pct}%
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <span
+                                className={`font-medium ${
+                                  q.status === 'accepted'
+                                    ? 'text-[#22C55E]'
+                                    : q.status === 'pending_review'
+                                    ? 'text-[#FBBF24]'
+                                    : q.status === 'sent'
+                                    ? 'text-[#2DD4BF]'
+                                    : q.status === 'rejected'
+                                    ? 'text-[#FB923C]'
+                                    : 'text-[#A8A29E]'
+                                }`}
+                              >
+                                {QUOTE_STATUS_LABELS[q.status]}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                {q.status === 'pending_review' ? (
+                                  <button
+                                    type="button"
+                                    disabled={isBusyRow}
+                                    onClick={() => void handleApproveQuote(q)}
+                                    className="inline-flex items-center gap-1 rounded-md bg-[#2DD4BF] px-2.5 py-1.5 text-xs font-semibold text-[#0C0A09] hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isBusyRow && (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    )}
+                                    <span>Approva</span>
+                                  </button>
+                                ) : (
+                                  <>
+                                    {q.status !== 'accepted' && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusyRow}
+                                        onClick={() => void handleUpdateQuoteStatus(q, 'accepted')}
+                                        className="rounded-md border border-[#22C55E]/40 bg-[#0C0A09] px-2.5 py-1.5 text-xs font-medium text-[#22C55E] hover:border-[#22C55E] transition-colors cursor-pointer disabled:opacity-50"
+                                      >
+                                        Accettato
+                                      </button>
+                                    )}
+                                    {q.status !== 'rejected' && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusyRow}
+                                        onClick={() => void handleUpdateQuoteStatus(q, 'rejected')}
+                                        className="rounded-md border border-[#FB923C]/40 bg-[#0C0A09] px-2.5 py-1.5 text-xs font-medium text-[#FB923C] hover:border-[#FB923C] transition-colors cursor-pointer disabled:opacity-50"
+                                      >
+                                        Rifiutato
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );
