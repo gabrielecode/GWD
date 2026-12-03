@@ -18,6 +18,7 @@ import {
   listMyQuotes,
   loginAdminLocal,
   loginAffiliateLocal,
+  notifyQuotePendingReview,
   previewMonthlyPayouts,
   QuoteStatus,
   registerAffiliateAccount,
@@ -697,6 +698,13 @@ export function createAffiliateRouter(): express.Router {
         item_ids: Array.isArray(req.body?.item_ids) ? req.body.item_ids : [],
         discount_pct: req.body?.discount_pct,
       });
+      if (quote.status === 'pending_review') {
+        try {
+          await notifyQuotePendingReview(quote);
+        } catch (err) {
+          console.error('[Quotes] Errore invio notifica preventivo pending_review:', err);
+        }
+      }
       res.status(201).json({ quote });
     })
   );

@@ -32,6 +32,7 @@ import {
   calculateCommissionBreakdown,
   CH_STANDARD_VAT_RATE,
   DEFAULT_COMMISSION_RATE,
+  formatChf,
   generateAffiliateCode,
   LEAD_EXCLUSIVITY_DAYS,
   normalizeCompany,
@@ -2474,6 +2475,60 @@ export async function createQuote(input: CreateQuoteInput): Promise<Quote> {
 
   const createdRow = db.prepare('SELECT * FROM quotes WHERE id = ?').get(quoteId) as Record<string, unknown>;
   return mapQuoteRow(createdRow);
+}
+
+export async function notifyQuotePendingReview(quote: Quote): Promise<EmailSendResult> {
+  const [all, extraAdmins] = await Promise.all([
+    fetchAllCollections(),
+    getExtraAdminEmails(),
+  ]);
+  const affiliate = all.affiliates.find((a) => a.id === quote.affiliate_id);
+
+  const agentName = affiliate?.name || quote.affiliate_id;
+  const agentCode = affiliate?.code || 'N/D';
+  const agentEmail = affiliate?.email || undefined;
+
+  const hasOnRequest = quote.items.some((item) => item.price === null);
+  const reasons: string[] = [];
+  if (hasOnRequest) reasons.push('voci "su richiesta"');
+  if (quote.discount_pct > 0) reasons.push(`sconto ${quote.discount_pct}%`);
+  const reasonText = reasons.length > 0 ? reasons.join(' e ') : 'validazione richiesta';
+
+  const itemsHtml = quote.items
+    .map((item) => {
+      const typeLabel = item.type === 'one_off' ? 'Una tantum' : 'Mensile';
+      const priceLabel =
+        item.price === null
+          ? 'su richiesta'
+          : `${formatChf(item.price)}${item.type === 'monthly' ? '/mese' : ''}`;
+      return `<li>${escapeHtml(item.label)} (${typeLabel}) — <b>${escapeHtml(priceLabel)}</b></li>`;
+    })
+    .join('');
+
+  const adminHtml = `<div style="font-family:sans-serif;line-height:1.6;padding:20px;color:#141210;max-width:600px;">
+    <h2 style="margin:0 0 12px;">Preventivo in Attesa di Approvazione</h2>
+    <p><b>Preventivo:</b> ${escapeHtml(quote.number)}</p>
+    <p><b>Agente:</b> ${escapeHtml(agentName)} (${escapeHtml(agentCode)})</p>
+    <p><b>Cliente:</b> ${escapeHtml(quote.client_name)}</p>
+    <p><b>Azienda:</b> ${escapeHtml(quote.client_company || 'N/D')}</p>
+    <p><b>Motivo:</b> ${escapeHtml(reasonText)}</p>
+    <p><b>Voci selezionate:</b></p>
+    <ul style="margin:6px 0 12px;padding-left:20px;">${itemsHtml}</ul>
+    <p><b>Totale una tantum:</b> ${escapeHtml(formatChf(quote.total_one_off))}</p>
+    <p><b>Canone mensile:</b> ${escapeHtml(formatChf(quote.total_monthly))}/mese</p>
+    <p style="margin:20px 0;">
+      <a href="https://www.kreativalab.ch/admin/affiliates" style="background:#2DD4BF;color:#0C0A09;padding:11px 22px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;">Accedi alla Console Admin</a>
+    </p>
+  </div>`;
+
+  return sendAdminEmailNotification(
+    `Preventivo da approvare: ${quote.number} – ${quote.client_name}`,
+    adminHtml,
+    {
+      replyTo: agentEmail,
+      extraRecipients: extraAdmins,
+    }
+  );
 }
 
 const VALID_QUOTE_STATUSES: ReadonlySet<QuoteStatus> = new Set([
