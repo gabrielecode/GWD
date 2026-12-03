@@ -1,10 +1,8 @@
 export type QuoteServiceSlug =
-  | 'siti-web'
-  | 'ecommerce'
-  | 'seo-locale'
-  | 'agenti-ai-vocali'
-  | 'agenti-ai-ristoranti'
-  | 'agenti-ai-parrucchieri';
+  | 'progetti'
+  | 'app'
+  | 'manutenzione'
+  | 'marketing';
 
 export type QuoteItemType = 'one_off' | 'monthly';
 
@@ -17,175 +15,122 @@ export interface QuotePricingItem {
 }
 
 export const QUOTE_ITEMS: QuotePricingItem[] = [
-  // siti-web
+  // progetti
   {
-    id: 'siti-web-vetrina',
-    serviceSlug: 'siti-web',
-    label: 'Sito Web Vetrina ad Alte Prestazioni (fino a 5 pagine)',
+    id: 'landing-page-seo',
+    serviceSlug: 'progetti',
+    label: 'Landing page SEO+ (da) – 1 pagina, consegna 5-7 giorni',
     type: 'one_off',
-    price: 1900,
+    price: 390,
   },
   {
-    id: 'siti-web-aziendale-multilingua',
-    serviceSlug: 'siti-web',
-    label: 'Sito Aziendale Multilingua (IT / DE / FR / EN)',
+    id: 'sito-vetrina',
+    serviceSlug: 'progetti',
+    label: 'Sito vetrina fino a 5 pagine (da) – consegna 2-3 settimane',
     type: 'one_off',
-    price: 3400,
+    price: 950,
   },
   {
-    id: 'siti-web-portale-su-misura',
-    serviceSlug: 'siti-web',
-    label: 'Architettura Web App o Portale su misura',
+    id: 'sito-corporate',
+    serviceSlug: 'progetti',
+    label: 'Sito corporate multilingua + SEO IT/DE/FR/EN (da) – consegna 4-8 settimane',
+    type: 'one_off',
+    price: 3200,
+  },
+  {
+    id: 'ecommerce',
+    serviceSlug: 'progetti',
+    label: 'E-commerce (da) – consegna da 6 settimane',
+    type: 'one_off',
+    price: 4800,
+  },
+
+  // app
+  {
+    id: 'app-studio',
+    serviceSlug: 'app',
+    label: 'App e gestionali: studio e prototipo (da) – deducibile dallo sviluppo se confermato',
+    type: 'one_off',
+    price: 1100,
+  },
+  {
+    id: 'app-sviluppo',
+    serviceSlug: 'app',
+    label: 'Sviluppo completo web app, SaaS, gestionali, agenti AI (su preventivo)',
     type: 'one_off',
     price: null,
   },
+
+  // manutenzione
   {
-    id: 'siti-web-manutenzione',
-    serviceSlug: 'siti-web',
-    label: 'Hosting Svizzero, Monitoraggio & Manutenzione',
+    id: 'manut-base',
+    serviceSlug: 'manutenzione',
+    label: 'Manutenzione Base (30 min modifiche/mese)',
     type: 'monthly',
-    price: 120,
+    price: 69,
+  },
+  {
+    id: 'manut-plus',
+    serviceSlug: 'manutenzione',
+    label: 'Manutenzione Plus (1,5 h modifiche/mese)',
+    type: 'monthly',
+    price: 129,
+  },
+  {
+    id: 'manut-pro',
+    serviceSlug: 'manutenzione',
+    label: 'Manutenzione Pro (3 h modifiche/mese + report)',
+    type: 'monthly',
+    price: 249,
   },
 
-  // ecommerce
+  // marketing
   {
-    id: 'ecommerce-shop-base',
-    serviceSlug: 'ecommerce',
-    label: 'E-commerce / Booking Diretto (TWINT, Carte, Apple Pay)',
-    type: 'one_off',
-    price: 3800,
-  },
-  {
-    id: 'ecommerce-multivaluta',
-    serviceSlug: 'ecommerce',
-    label: 'Configurazione Multilingua & Listini CHF/EUR',
-    type: 'one_off',
-    price: 1400,
-  },
-  {
-    id: 'ecommerce-integrazione-erp',
-    serviceSlug: 'ecommerce',
-    label: 'Integrazione Gestionale / ERP personalizzata',
-    type: 'one_off',
-    price: null,
-  },
-  {
-    id: 'ecommerce-supporto',
-    serviceSlug: 'ecommerce',
-    label: 'Assistenza Tecnica Shop & Aggiornamenti continui',
-    type: 'monthly',
-    price: 190,
-  },
-
-  // seo-locale
-  {
-    id: 'seo-locale-audit-gbp',
-    serviceSlug: 'seo-locale',
-    label: 'Audit Tecnico & Ottimizzazione Google Business Profile',
-    type: 'one_off',
-    price: 850,
-  },
-  {
-    id: 'seo-locale-polo-singolo',
-    serviceSlug: 'seo-locale',
-    label: 'Gestione SEO Locale Ticino (1 polo territoriale)',
-    type: 'monthly',
-    price: 450,
-  },
-  {
-    id: 'seo-locale-multi-polo',
-    serviceSlug: 'seo-locale',
-    label: 'Piano SEO Multi-Polo Cantonale (Lugano, Bellinzona, Locarno, Mendrisio)',
+    id: 'seo-geo',
+    serviceSlug: 'marketing',
+    label: 'SEO & GEO continuativa (da)',
     type: 'monthly',
     price: 790,
   },
   {
-    id: 'seo-locale-strategia-custom',
-    serviceSlug: 'seo-locale',
-    label: 'Piano Editoriale & Link Building Svizzera (DE/FR)',
+    id: 'smm-1',
+    serviceSlug: 'marketing',
+    label: 'Social media (SMM) – 1 piattaforma (da)',
     type: 'monthly',
-    price: null,
-  },
-
-  // agenti-ai-vocali
-  {
-    id: 'agenti-ai-vocali-setup',
-    serviceSlug: 'agenti-ai-vocali',
-    label: 'Setup & Addestramento Agente AI Vocale 24/7 (IT/DE/FR/EN)',
-    type: 'one_off',
-    price: 1800,
+    price: 320,
   },
   {
-    id: 'agenti-ai-vocali-canone',
-    serviceSlug: 'agenti-ai-vocali',
-    label: 'Canone Mensile Centralino AI & Gestione Chiamate',
+    id: 'smm-2',
+    serviceSlug: 'marketing',
+    label: 'Social media (SMM) – 2 piattaforme (da)',
     type: 'monthly',
-    price: 290,
+    price: 640,
   },
   {
-    id: 'agenti-ai-vocali-numero-extra',
-    serviceSlug: 'agenti-ai-vocali',
-    label: 'Numero Svizzero Aggiuntivo o Flusso di Inoltro Avanzato',
+    id: 'smm-3',
+    serviceSlug: 'marketing',
+    label: 'Social media (SMM) – 3 piattaforme (da)',
     type: 'monthly',
-    price: 90,
+    price: 960,
   },
   {
-    id: 'agenti-ai-vocali-api-custom',
-    serviceSlug: 'agenti-ai-vocali',
-    label: 'Integrazione CRM / API proprietarie su richiesta',
-    type: 'one_off',
-    price: null,
-  },
-
-  // agenti-ai-ristoranti
-  {
-    id: 'agenti-ai-ristoranti-setup',
-    serviceSlug: 'agenti-ai-ristoranti',
-    label: 'Setup Agente AI Ristorante, Regole Sala/Terrazza & Menu',
-    type: 'one_off',
-    price: 1400,
-  },
-  {
-    id: 'agenti-ai-ristoranti-canone',
-    serviceSlug: 'agenti-ai-ristoranti',
-    label: 'Abbonamento Mensile Prenotazioni Tavoli & Conferme WhatsApp',
+    id: 'ads-mensile',
+    serviceSlug: 'marketing',
+    label: 'Google Ads – gestione mensile (da), budget escluso',
     type: 'monthly',
-    price: 240,
+    price: 390,
   },
   {
-    id: 'agenti-ai-ristoranti-pos',
-    serviceSlug: 'agenti-ai-ristoranti',
-    label: 'Connettore Gestionale Tavoli / Cassa su misura',
+    id: 'ads-annuale',
+    serviceSlug: 'marketing',
+    label: 'Google Ads – gestione annuale anticipata, budget escluso',
     type: 'one_off',
-    price: null,
-  },
-
-  // agenti-ai-parrucchieri
-  {
-    id: 'agenti-ai-parrucchieri-setup',
-    serviceSlug: 'agenti-ai-parrucchieri',
-    label: 'Setup Segreteria AI Salone, Durate Trattamenti & Stylist',
-    type: 'one_off',
-    price: 1200,
-  },
-  {
-    id: 'agenti-ai-parrucchieri-canone',
-    serviceSlug: 'agenti-ai-parrucchieri',
-    label: 'Abbonamento Mensile Agenda 24/7 & Promemoria Anti No-Show',
-    type: 'monthly',
-    price: 190,
-  },
-  {
-    id: 'agenti-ai-parrucchieri-multisede',
-    serviceSlug: 'agenti-ai-parrucchieri',
-    label: 'Configurazione Multi-Sede o Cabine Estetiche dedicate',
-    type: 'one_off',
-    price: null,
+    price: 4200,
   },
 ];
 
 export const QUOTE_CONFIG = {
   maxDiscountPct: 10,
   validityDays: 30,
-  vatNote: 'IVA non applicabile',
+  vatNote: 'IVA non applicata (Kreativalab non è assoggettata all\'IVA)',
 } as const;

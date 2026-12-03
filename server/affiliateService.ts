@@ -2367,7 +2367,7 @@ export async function createQuote(input: CreateQuoteInput): Promise<Quote> {
 
   const totalOneOff = round2(oneOffSubtotal * (1 - discountPct / 100));
   const totalMonthly = round2(monthlySubtotal);
-  const status: QuoteStatus = hasOnRequestItem ? 'pending_review' : 'draft';
+  const status: QuoteStatus = hasOnRequestItem || discountPct > 0 ? 'pending_review' : 'draft';
 
   const now = new Date();
   const validUntil = addDaysIsoDate(now.toISOString().slice(0, 10), QUOTE_CONFIG.validityDays);

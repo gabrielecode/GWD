@@ -14,21 +14,17 @@ interface QuotesPanelProps {
 }
 
 const SERVICE_ORDER: QuoteServiceSlug[] = [
-  'siti-web',
-  'ecommerce',
-  'seo-locale',
-  'agenti-ai-vocali',
-  'agenti-ai-ristoranti',
-  'agenti-ai-parrucchieri',
+  'progetti',
+  'app',
+  'manutenzione',
+  'marketing',
 ];
 
 const SERVICE_LABELS: Record<QuoteServiceSlug, string> = {
-  'siti-web': 'Siti Web',
-  'ecommerce': 'E-commerce & Booking',
-  'seo-locale': 'SEO Locale & Google Business',
-  'agenti-ai-vocali': 'Agenti AI Vocali 24/7',
-  'agenti-ai-ristoranti': 'Agenti AI per Ristoranti',
-  'agenti-ai-parrucchieri': 'Segreteria AI Parrucchieri',
+  progetti: 'Progetti una tantum',
+  app: 'App e gestionali',
+  manutenzione: 'Manutenzione',
+  marketing: 'SEO, Social & Ads',
 };
 
 const QUOTE_STATUS_LABELS: Record<QuoteStatus, { label: string; className: string }> = {
