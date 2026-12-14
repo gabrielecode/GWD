@@ -382,23 +382,18 @@ export function ServiceFaqSection({ lang, onNavigate }: ServiceFaqSectionProps) 
                             />
                           </button>
 
-                          <div
-                            id={panelId}
-                            role="region"
-                            aria-labelledby={triggerId}
-                            className={`grid transition-[grid-template-rows,opacity] duration-200 ${
-                              isOpen
-                                ? 'grid-rows-[1fr] opacity-100 mt-2'
-                                : 'grid-rows-[0fr] opacity-0'
-                            }`}
-                            aria-hidden={!isOpen}
-                          >
-                            <div className="overflow-hidden">
+                          {isOpen && (
+                            <div
+                              id={panelId}
+                              role="region"
+                              aria-labelledby={triggerId}
+                              className="mt-2"
+                            >
                               <p className="text-sm text-[#57534E] dark:text-[#A8A29E] leading-relaxed pr-6">
                                 {faq.answer[lang]}
                               </p>
                             </div>
-                          </div>
+                          )}
                         </div>
                       );
                     })}

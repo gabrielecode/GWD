@@ -7,6 +7,7 @@ export interface LegalTabStrings {
     privacy: string;
     cookie: string;
     impressum: string;
+    editorialPolicy: string;
   };
   lastUpdatedLabel: string;
   lastUpdatedValue: string;
@@ -70,11 +71,19 @@ export interface LegalImpressumContent {
   copyrightBody: string;
 }
 
+export interface LegalEditorialPolicyContent {
+  title: string;
+  subtitle: string;
+  verificationBadge: string;
+  sections: LegalPrivacySection[];
+}
+
 export interface LegalContentBundle {
   ui: LegalTabStrings;
   privacy: LegalPrivacyContent;
   cookie: LegalCookieContent;
   impressum: LegalImpressumContent;
+  editorialPolicy: LegalEditorialPolicyContent;
 }
 
 export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
@@ -85,9 +94,10 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
         privacy: 'Informativa Privacy (nLPD)',
         cookie: 'Cookie & Local Storage',
         impressum: 'Impressum (Dati aziendali)',
+        editorialPolicy: 'Policy Editoriale',
       },
       lastUpdatedLabel: 'Ultimo aggiornamento normativo',
-      lastUpdatedValue: 'Febbraio 2026 · Lugano, Canton Ticino',
+      lastUpdatedValue: 'Dicembre 2026 · Lugano, Canton Ticino',
     },
     privacy: {
       title: 'Informativa sulla Protezione dei Dati',
@@ -206,6 +216,42 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
       copyrightBody:
         'Tutti i testi, l’architettura software, il codice sorgente, le grafiche, i loghi dei prodotti proprietari e il layout visivo presenti su questo sito sono protetti dal diritto d’autore svizzero e internazionale. Qualsiasi riproduzione, elaborazione o diffusione non autorizzata per iscritto è vietata.',
     },
+    editorialPolicy: {
+      title: 'Policy Editoriale, Trasparenza AI & Verifica Dati',
+      subtitle:
+        'Criteri tecnici ed editoriali con cui progettiamo, misuriamo e pubblichiamo dati di performance, casi studio e piattaforme SaaS.',
+      verificationBadge: 'Audit tecnico & editoriale verificato · Lugano, CH',
+      sections: [
+        {
+          title: '1. Responsabilità autoriale ed esperienza diretta',
+          paragraphs: [
+            'Tutti i contenuti tecnici, le schede prodotto e i casi studio pubblicati su kreativalab.ch sono redatti e revisionati direttamente dai co-fondatori Gabriele Sestito (Lead Software Architect) e Luigi (SEO & Growth Strategist), attivi a Lugano dal 2018.',
+          ],
+        },
+        {
+          title: '2. Verifica dei dati di performance e casi studio',
+          paragraphs: [
+            'Le metriche esposte nelle pagine prodotto e nei casi studio derivano da misurazioni reali su Google Lighthouse, Search Console, analytics server-side o report condivisi dai clienti.',
+          ],
+          bullets: [
+            'Core Web Vitals: target minimo >= 90/100 su Performance, Accessibilità e SEO prima del rilascio.',
+            'Trasparenza risultati: indichiamo sempre il contesto operativo (es. riduzione tempi risposta, conversioni dirette) senza stime arbitrarie.',
+          ],
+        },
+        {
+          title: '3. Supervisione umana sui sistemi di Intelligenza Artificiale',
+          paragraphs: [
+            'Quando utilizziamo modelli AI nelle nostre piattaforme (RankUpList, ReviewDesk, Aurora AI) o negli assistenti vocali per aziende, applichiamo controlli deterministici e approvazione umana sui flussi critici.',
+          ],
+        },
+        {
+          title: '4. Ciclo di aggiornamento e segnalazione correzioni',
+          paragraphs: [
+            'Le schede servizio, i prezzi indicativi e la conformità normativa (nLPD, QR-Bill SIX, TWINT) vengono riesaminati trimestralmente. Per segnalare inesattezze o richiedere verifiche documentali è disponibile la sezione Contatti.',
+          ],
+        },
+      ],
+    },
   },
   de: {
     ui: {
@@ -214,9 +260,10 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
         privacy: 'Datenschutz (nDSG)',
         cookie: 'Cookies & Speicher',
         impressum: 'Impressum (Unternehmen)',
+        editorialPolicy: 'Redaktionsrichtlinie',
       },
       lastUpdatedLabel: 'Letzte rechtliche Aktualisierung',
-      lastUpdatedValue: 'Februar 2026 · Lugano, Kanton Tessin',
+      lastUpdatedValue: 'Dezember 2026 · Lugano, Kanton Tessin',
     },
     privacy: {
       title: 'Datenschutzerklärung (nDSG / DSGVO)',
@@ -334,6 +381,42 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
       copyrightBody:
         'Die auf dieser Website veröffentlichten Inhalte, Quellcodes, Texte, Marken und Designs unterliegen dem schweizerischen Urheberrecht. Jede Vervielfältigung, Bearbeitung oder Verbreitung bedarf der vorherigen schriftlichen Zustimmung der Kreativalab .',
     },
+    editorialPolicy: {
+      title: 'Redaktionsrichtlinie, KI-Transparenz & Datenprüfung',
+      subtitle:
+        'Unsere technischen und redaktionellen Standards zur Prüfung von Performance-Benchmarks, Fallstudien und SaaS-Kennzahlen.',
+      verificationBadge: 'Geprüfte technische & redaktionelle Standards · Lugano, CH',
+      sections: [
+        {
+          title: '1. Fachliche Verantwortung durch die Gründer',
+          paragraphs: [
+            'Alle technischen Leitfäden, Produktdatenblätter und Fallstudien auf kreativalab.ch werden direkt von den Mitgründern Gabriele Sestito (Lead Software Architect) und Luigi (SEO & Growth Strategist) in Lugano verfasst und geprüft.',
+          ],
+        },
+        {
+          title: '2. Verifizierung von Messwerten & Benchmarks',
+          paragraphs: [
+            'Alle publizierten Leistungskennzahlen basieren auf realen Messungen über Google Lighthouse, Search Console oder Kunden-Dashboards.',
+          ],
+          bullets: [
+            'Core Web Vitals: Mindestziel >= 90/100 bei Performance, Barrierefreiheit und SEO vor jedem Launch.',
+            'Nachvollziehbarkeit: Jede Kennzahl enthält den betrieblichen Kontext ohne künstlich aufgeblähte Schätzungen.',
+          ],
+        },
+        {
+          title: '3. Menschliche Aufsicht bei KI-Systemen',
+          paragraphs: [
+            'Bei allen KI-gestützten Plattformen (RankUpList, ReviewDesk, Aurora AI) und Sprachassistenten setzen wir auf deterministische Leitplanken und menschliche Freigabeschritte.',
+          ],
+        },
+        {
+          title: '4. Vierteljährliche Aktualisierung & Korrekturen',
+          paragraphs: [
+            'Leistungsbeschreibungen sowie Schweizer Compliance-Hinweise (nDSG, SIX QR-Rechnung, TWINT) werden quartalsweise überprüft. Hinweise nehmen wir über die Kontaktseite entgegen.',
+          ],
+        },
+      ],
+    },
   },
   fr: {
     ui: {
@@ -342,9 +425,10 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
         privacy: 'Confidentialité (nLPD)',
         cookie: 'Cookies & Stockage',
         impressum: 'Impressum (Mentions)',
+        editorialPolicy: 'Politique Éditoriale',
       },
       lastUpdatedLabel: 'Dernière mise à jour légale',
-      lastUpdatedValue: 'Février 2026 · Lugano, Canton du Tessin',
+      lastUpdatedValue: 'Décembre 2026 · Lugano, Canton du Tessin',
     },
     privacy: {
       title: 'Politique de Confidentialité (nLPD / RGPD)',
@@ -462,6 +546,42 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
       copyrightBody:
         'L’ensemble des contenus, codes sources, marques et designs de ce site sont protégés par le droit d’auteur suisse et international. Toute reproduction non autorisée est interdite.',
     },
+    editorialPolicy: {
+      title: 'Politique Éditoriale, Transparence IA & Vérification',
+      subtitle:
+        'Méthodologie technique et éditoriale appliquée à la mesure des performances, études de cas et plateformes SaaS.',
+      verificationBadge: 'Audit technique et éditorial vérifié · Lugano, CH',
+      sections: [
+        {
+          title: '1. Responsabilité éditoriale directe',
+          paragraphs: [
+            'Tous les contenus techniques, fiches produits et études de cas publiés sur kreativalab.ch sont rédigés et validés par les co-fondateurs Gabriele Sestito (Lead Software Architect) et Luigi (SEO & Growth Strategist), actifs à Lugano depuis 2018.',
+          ],
+        },
+        {
+          title: '2. Vérification des données et benchmarks',
+          paragraphs: [
+            'Les indicateurs publiés s’appuient sur des mesures réelles issues de Google Lighthouse, Search Console et des retours clients vérifiés.',
+          ],
+          bullets: [
+            'Core Web Vitals : objectif minimal >= 90/100 en Performance, Accessibilité et SEO avant mise en ligne.',
+            'Transparence : chaque indicateur précise son périmètre opérationnel réel.',
+          ],
+        },
+        {
+          title: '3. Supervision humaine des systèmes d’IA',
+          paragraphs: [
+            'Nos outils intégrant l’IA (RankUpList, ReviewDesk, Aurora AI) ainsi que nos assistants vocaux intègrent des garde-fous stricts et une validation humaine sur les flux sensibles.',
+          ],
+        },
+        {
+          title: '4. Révision trimestrielle et signalement',
+          paragraphs: [
+            'Nos contenus et mentions de conformité suisse (nLPD, QR-facture SIX, TWINT) sont révisés chaque trimestre. Toute demande de correction peut être transmise via la page Contact.',
+          ],
+        },
+      ],
+    },
   },
   en: {
     ui: {
@@ -470,9 +590,10 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
         privacy: 'Privacy Policy (FADP)',
         cookie: 'Cookies & Storage',
         impressum: 'Impressum (Corporate)',
+        editorialPolicy: 'Editorial Policy',
       },
       lastUpdatedLabel: 'Last Regulatory Update',
-      lastUpdatedValue: 'February 2026 · Lugano, Canton Ticino',
+      lastUpdatedValue: 'December 2026 · Lugano, Canton Ticino',
     },
     privacy: {
       title: 'Privacy Policy (Swiss FADP / EU GDPR)',
@@ -589,6 +710,42 @@ export const LEGAL_CONTENT: Record<Language, LegalContentBundle> = {
       copyrightTitle: 'Intellectual Property & Copyright',
       copyrightBody:
         'All textual content, codebases, architectures, and brand assets on this web application are protected by Swiss and international copyright laws. Unauthorized reproduction is strictly prohibited.',
+    },
+    editorialPolicy: {
+      title: 'Editorial Policy, AI Transparency & Data Verification',
+      subtitle:
+        'The technical and editorial standards governing how we benchmark performance, verify case-study results, and build SaaS systems.',
+      verificationBadge: 'Verified technical & editorial standards · Lugano, CH',
+      sections: [
+        {
+          title: '1. Direct Founder & Engineering Authorship',
+          paragraphs: [
+            'All technical documentation, SaaS product sheets, and client case studies on kreativalab.ch are authored and reviewed directly by co-founders Gabriele Sestito (Lead Software Architect) and Luigi (SEO & Growth Strategist), operating in Lugano since 2018.',
+          ],
+        },
+        {
+          title: '2. Performance Benchmarks & Case Study Auditing',
+          paragraphs: [
+            'Published metrics are derived from real measurements across Google Lighthouse, Search Console, and verified client analytics.',
+          ],
+          bullets: [
+            'Core Web Vitals: minimum >= 90/100 target across Performance, Accessibility, and SEO prior to release.',
+            'Context transparency: every outcome figure reflects real operational deployments without fabricated claims.',
+          ],
+        },
+        {
+          title: '3. Human Oversight Across AI Workflows',
+          paragraphs: [
+            'AI-assisted capabilities across our platforms (RankUpList, ReviewDesk, Aurora AI) and voice receptionists operate with deterministic guardrails and human approval on sensitive outputs.',
+          ],
+        },
+        {
+          title: '4. Quarterly Review & Corrections',
+          paragraphs: [
+            'Service specifications and Swiss compliance documentation (FADP / nLPD, SIX QR-Bill, TWINT) are reviewed quarterly. Corrections or verification inquiries can be submitted via our Contact page.',
+          ],
+        },
+      ],
     },
   },
 };

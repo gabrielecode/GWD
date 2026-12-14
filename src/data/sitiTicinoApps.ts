@@ -27,7 +27,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
     accentHex: '#2DD4BF',
     badgeText: 'SIX QR-Bill',
     activeUsersCount: 1180,
-    previewImage: '/assets/aistudio/Screenshot__1521__9a723279.png',
+    previewImage: '/assets/aistudio/Screenshot__1521__9a723279.webp',
     techStack: ['React', 'TypeScript', 'SIX QR-Bill API', 'PWA'],
     technicalTags: {
       it: ['Fatture QR svizzere', 'Sync Cloud mobile', 'PDF Engine'],
@@ -62,7 +62,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
     accentHex: '#60A5FA',
     badgeText: 'AI SEO',
     activeUsersCount: 2150,
-    previewImage: '/assets/aistudio/Screenshot__1524__3e66cc2a.png',
+    previewImage: '/assets/aistudio/Screenshot__1524__3e66cc2a.webp',
     techStack: ['Next.js', 'Gemini AI', 'Node.js', 'PostgreSQL'],
     technicalTags: {
       it: ['SEO Marketplace AI', 'Analisi Keyword', 'Ottimizzazione Conversioni'],
@@ -97,7 +97,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
     accentHex: '#2DD4BF',
     badgeText: 'nLPD OK',
     activeUsersCount: 1420,
-    previewImage: '/assets/aistudio/Screenshot__1490__50979606.png',
+    previewImage: '/assets/aistudio/Screenshot__1490__50979606.webp',
     techStack: ['Next.js', 'TypeScript', 'PostgreSQL', 'Puppeteer'],
     technicalTags: {
       it: ['Data Intelligence B2B', 'Arricchimento nLPD', 'Export CRM'],
@@ -132,7 +132,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
     accentHex: '#22C55E',
     badgeText: 'PWA Ready',
     activeUsersCount: 1340,
-    previewImage: '/assets/aistudio/Screenshot__1525__148619a3.png',
+    previewImage: '/assets/aistudio/Screenshot__1525__148619a3.webp',
     techStack: ['React PWA', 'IndexedDB', 'Supabase', 'Push API'],
     technicalTags: {
       it: ['Cartella Veterinaria', 'Calcolatore BARF', 'Offline PWA'],
@@ -167,7 +167,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
     accentHex: '#FBBF24',
     badgeText: 'No Store PWA',
     activeUsersCount: 460,
-    previewImage: '/assets/aistudio/Screenshot__1522__3bc67c4f.png',
+    previewImage: '/assets/aistudio/Screenshot__1522__3bc67c4f.webp',
     techStack: ['React', 'Vite PWA', 'Service Worker', 'Tailwind CSS'],
     technicalTags: {
       it: ['Installazione 1-Tap', 'Booking Saloni & Food', 'Notifiche Push'],
@@ -340,7 +340,7 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
       fr: ['Votes sans connexion', 'Décisions d\'équipe', 'Export PDF & CSV'],
       en: ['No-Login Voting', 'Team Decision Making', 'PDF & CSV Export'],
     },
-    previewImage: '/assets/aistudio/image_cf6bb48c.png',
+    previewImage: '/assets/aistudio/image_cf6bb48c.webp',
   },
   {
     id: 'vicini',
@@ -407,6 +407,6 @@ export const SITITICINO_APPS: SitiTicinoAppItem[] = [
       fr: ['Mockups photoréalistes IA', 'Intégration Etsy & Shopify', 'Génération rapide 15s'],
       en: ['AI Photorealistic Mockups', 'Etsy & Shopify Integration', '15s Fast Generation'],
     },
-    previewImage: '/assets/aistudio/image_a134bd99.png',
+    previewImage: '/assets/aistudio/image_a134bd99.webp',
   },
 ];

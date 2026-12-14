@@ -1,9 +1,10 @@
-import { ArrowRight, Globe, Layers, MapPin } from 'lucide-react';
+import { ArrowRight, BookOpen, Globe, Layers, MapPin, ShieldCheck } from 'lucide-react';
 import { Language } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { BUSINESS_INFO } from '../data/business';
 import { TICINO_CITIES } from '../data/services';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { SocialShareButtons } from '../components/SocialShareButtons';
 
 interface AboutViewProps {
   lang: Language;
@@ -43,9 +44,65 @@ export function AboutView({ lang, onNavigate }: AboutViewProps) {
         <p className="text-base text-[#57534E] dark:text-[#A8A29E] leading-relaxed max-w-4xl">
           {t.about.groupStoryBody}
         </p>
-        <div className="pt-4 border-t border-[#E5E2DC] dark:border-[#292524] flex flex-wrap gap-x-6 gap-y-2 text-xs font-mono text-[#57534E] dark:text-[#A8A29E]">
-          <span>{BUSINESS_INFO.brandName}</span>
-          <span>{BUSINESS_INFO.address.locality}</span>
+        <div className="pt-4 border-t border-[#E5E2DC] dark:border-[#292524] flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-[#57534E] dark:text-[#A8A29E]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <span>{BUSINESS_INFO.brandName}</span>
+            <span>{BUSINESS_INFO.address.locality}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+              <time dateTime="2026-12-14">14.12.2026</time>
+            </span>
+          </div>
+          <SocialShareButtons lang={lang} />
+        </div>
+      </section>
+
+      {/* Team Leadership (E-E-A-T) */}
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-[#141210] dark:text-[#FAFAF9]">
+              {t.eeat.teamTitle}
+            </h2>
+            <p className="mt-1 text-sm text-[#57534E] dark:text-[#A8A29E]">
+              {t.eeat.sectionSubtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('/editorial-policy')}
+            className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#0F766E]/35 dark:border-[#2DD4BF]/40 bg-[#0F766E]/10 dark:bg-[#2DD4BF]/10 px-4 py-2 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#0F766E]/15 dark:hover:bg-[#2DD4BF]/20 transition-colors cursor-pointer whitespace-nowrap min-h-[38px]"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.eeat.editorialPolicyCta}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {t.eeat.members.map((member) => (
+            <div
+              key={member.name}
+              className="rounded-2xl border border-[#E5E2DC] dark:border-[#292524] bg-white dark:bg-[#1C1917] p-6 space-y-3 shadow-sm dark:shadow-none"
+            >
+              <div>
+                <h3 className="font-display text-xl font-bold text-[#141210] dark:text-[#FAFAF9]">
+                  {member.name}
+                </h3>
+                <p className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
+                  {member.role}
+                </p>
+                <p className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
+                  {member.location}
+                </p>
+              </div>
+              <p className="text-sm text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+                {member.bio}
+              </p>
+              <div className="pt-3 border-t border-[#E5E2DC] dark:border-[#292524] font-mono text-xs text-[#141210] dark:text-[#FAFAF9]">
+                {member.expertise}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

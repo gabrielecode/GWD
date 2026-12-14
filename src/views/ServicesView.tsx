@@ -243,16 +243,11 @@ export function ServicesView({
                       aria-hidden="true"
                     />
                   </button>
-                  <div
-                    className={`grid transition-[grid-template-rows,opacity] duration-200 ${
-                      isOpen ? 'grid-rows-[1fr] opacity-100 mt-2.5' : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                    aria-hidden={!isOpen}
-                  >
-                    <p className="overflow-hidden text-sm text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+                  {isOpen && (
+                    <p className="mt-2.5 text-sm text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
                       {faq.answer[lang]}
                     </p>
-                  </div>
+                  )}
                 </div>
               );
             })}

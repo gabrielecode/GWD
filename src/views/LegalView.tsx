@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ShieldCheck, FileText, Database, Building2, Check, AlertCircle } from 'lucide-react';
+import { ShieldCheck, FileText, Database, Building2, BookOpen, Check, AlertCircle } from 'lucide-react';
 import { CookiePreferences, Language, LegalMode } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { LEGAL_CONTENT } from '../data/legalContent';
@@ -33,6 +33,8 @@ export function LegalView({
         return legal.cookie.title;
       case 'impressum':
         return legal.impressum.title;
+      case 'editorial-policy':
+        return legal.editorialPolicy.title;
     }
   };
 
@@ -44,6 +46,8 @@ export function LegalView({
         return t.footer.cookieLink;
       case 'impressum':
         return t.footer.impressumLink;
+      case 'editorial-policy':
+        return t.footer.editorialPolicyLink;
     }
   };
 
@@ -115,6 +119,19 @@ export function LegalView({
             >
               <Building2 className="h-4 w-4" aria-hidden="true" />
               <span>{legal.ui.tabs.impressum}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('/editorial-policy')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer min-h-[44px] ${
+                mode === 'editorial-policy'
+                  ? 'bg-[#0F766E]/10 dark:bg-[#2DD4BF]/15 border border-[#0F766E]/40 dark:border-[#2DD4BF]/40 text-[#0F766E] dark:text-[#2DD4BF]'
+                  : 'bg-white dark:bg-[#1C1917] border border-[#E5E2DC] dark:border-[#292524] text-[#57534E] hover:text-[#141210] dark:text-[#A8A29E] dark:hover:text-[#FAFAF9] hover:border-[#D6D3CD] dark:hover:border-[#383330]'
+              }`}
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{legal.ui.tabs.editorialPolicy}</span>
             </button>
           </nav>
         )}
@@ -379,6 +396,54 @@ export function LegalView({
               </p>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 4. Editorial Policy View */}
+      {mode === 'editorial-policy' && (
+        <div className="space-y-8 text-sm sm:text-base text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+          <div className="rounded-2xl border border-[#0F766E]/30 dark:border-[#2DD4BF]/30 bg-[#0F766E]/5 dark:bg-[#2DD4BF]/5 p-5 sm:p-6 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#0F766E] dark:text-[#2DD4BF]">
+              <span className="inline-flex items-center gap-2">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                <span>{legal.editorialPolicy.verificationBadge}</span>
+              </span>
+              <time dateTime="2026-12-14" className="tabular-nums">
+                14.12.2026
+              </time>
+            </div>
+            <p className="text-sm sm:text-base text-[#141210] dark:text-[#FAFAF9]">
+              {legal.editorialPolicy.subtitle}
+            </p>
+          </div>
+
+          {legal.editorialPolicy.sections.map((section, idx) => (
+            <section
+              key={idx}
+              className="space-y-3 rounded-2xl border border-[#E5E2DC] dark:border-[#292524] bg-white/90 dark:bg-[#1C1917]/70 p-5 sm:p-6 shadow-sm dark:shadow-none"
+            >
+              <h2 className="font-display text-lg sm:text-xl font-semibold text-[#141210] dark:text-[#FAFAF9]">
+                {section.title}
+              </h2>
+              {section.paragraphs.map((p, pIdx) => (
+                <p key={pIdx} className="text-sm sm:text-base text-[#57534E] dark:text-[#A8A29E]">
+                  {p}
+                </p>
+              ))}
+              {section.bullets && section.bullets.length > 0 && (
+                <ul className="space-y-2 pt-2 text-sm text-[#141210]/90 dark:text-[#FAFAF9]/90">
+                  {section.bullets.map((b, bIdx) => (
+                    <li key={bIdx} className="flex items-start gap-2.5">
+                      <span className="text-[#0F766E] dark:text-[#2DD4BF] font-mono text-base mt-[-2px]" aria-hidden="true">
+                        •
+                      </span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
         </div>
       )}
     </div>

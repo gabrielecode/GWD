@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Monitor, Smartphone, ArrowUpRight, Check } from 'lucide-react';
 import { Language, ProjectItem } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
+import { buildWebpSrcSet } from '../utils/imageHelper';
 
 interface DevicePreviewProps {
   project: ProjectItem;
@@ -89,8 +90,13 @@ export function DevicePreview({
               >
                 <img
                   src={project.previewImage}
+                  srcSet={buildWebpSrcSet(project.previewImage)}
+                  sizes="(max-width: 1024px) 100vw, 680px"
                   alt={`Anteprima desktop della piattaforma ${project.name} (${project.previewTheme.domainUrl})`}
+                  width={1280}
+                  height={720}
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-auto block object-cover object-top"
                 />
               </a>
@@ -122,6 +128,7 @@ export function DevicePreview({
                     className="inline-flex items-center gap-1 rounded-full bg-[#141210] text-[#FAFAF9] dark:bg-[#FAFAF9] px-3 py-1 text-xs font-semibold dark:text-[#0C0A09] whitespace-nowrap shrink-0"
                   >
                     <span>Live</span>
+                    <span className="sr-only"> — {project.name}</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
@@ -256,6 +263,7 @@ export function DevicePreview({
               className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full bg-[#141210] text-[#FAFAF9] dark:bg-[#FAFAF9] py-2.5 text-xs font-semibold dark:text-[#0C0A09] min-h-[44px]"
             >
               <span>{project.engine === 'saas' ? t.productDetail.openPlatform : t.caseDetail.visitLiveSite}</span>
+              <span className="sr-only"> — {project.name}</span>
             </a>
           </div>
         )}

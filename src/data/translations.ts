@@ -230,8 +230,47 @@ export interface UiStrings {
     privacyLink: string;
     cookieLink: string;
     impressumLink: string;
+    editorialPolicyLink: string;
     languageTitle: string;
     copyright: string;
+  };
+  pagination: {
+    showing: string;
+    of: string;
+    prev: string;
+    next: string;
+    showAll: string;
+    showPaged: string;
+    allCategories: string;
+  };
+  eeat: {
+    eyebrow: string;
+    sectionTitle: string;
+    sectionSubtitle: string;
+    teamTitle: string;
+    trustTitle: string;
+    editorialPolicyCta: string;
+    aboutTeamCta: string;
+    lastVerifiedLabel: string;
+    members: {
+      name: string;
+      role: string;
+      location: string;
+      bio: string;
+      expertise: string;
+    }[];
+    trustSignals: {
+      label: string;
+      detail: string;
+    }[];
+  };
+  share: {
+    label: string;
+    linkedin: string;
+    x: string;
+    whatsapp: string;
+    copyLink: string;
+    copied: string;
   };
   whatsapp: {
     label: string;
@@ -281,10 +320,10 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       'ai-division': 'Divisione AI',
     },
     hero: {
-      eyebrow: 'Kreativalab · Lugano, Svizzera',
+      eyebrow: 'Studio Digitale · Svizzera Italiana',
       title: 'Digital Venture Studio & Agency',
       subtitle:
-        'Un solo gruppo con due motori operativi: progettiamo piattaforme SaaS proprietarie per il mercato B2B e realizziamo siti web, SEO locale e agenti AI vocali per le imprese del Ticino.',
+        'Progettiamo piattaforme cloud per il mercato B2B. Sviluppiamo siti web veloci, posizionamento locale e assistenti vocali per le imprese.',
       ctaPrimary: 'Prenota una call gratuita di 20 minuti',
       ctaSecondary: 'Scrivici',
       metrics: [
@@ -295,13 +334,13 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       ],
       studioPreviewTitle: 'Architettura a doppio motore',
       studioPreviewSubtitle: 'Venture interne e soluzioni su misura',
-      engineSaasLabel: 'Motore SaaS · 6 Piattaforme',
-      engineAgencyLabel: 'Motore Agenzia · Ticino & AI',
+      engineSaasLabel: 'Motore Prodotti · 6 Piattaforme',
+      engineAgencyLabel: 'Motore Agenzia · Web & Automazione',
       statsBar: {
-        activeUsersLabel: 'Utenti SaaS attivi',
-        activeUsersSub: 'Su {count} piattaforme SaaS live',
+        activeUsersLabel: 'Utenti attivi',
+        activeUsersSub: 'Su {count} piattaforme cloud live',
         projectsDeliveredLabel: 'Progetti consegnati',
-        projectsDeliveredSub: 'Siti, WebApp & soluzioni AI in CH',
+        projectsDeliveredSub: 'Siti, WebApp e automazione in CH',
         yearsExperienceLabel: 'Anni di esperienza',
         yearsExperienceSub: 'Dal 2018 · Studio a Lugano',
       },
@@ -309,25 +348,25 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
     dualEngine: {
       sectionTitle: 'Due motori, una sola ingegneria',
       sectionSubtitle:
-        'Le competenze sviluppate nei nostri prodotti SaaS alimentano ogni progetto cliente con standard misurabili su velocità, conversione e indicizzazione.',
-      saasTitle: 'Motore Venture SaaS',
+        'L’esperienza maturata nei nostri software guida ogni lavoro cliente. Puntiamo su velocità reale, usabilità chiara e conversioni misurabili.',
+      saasTitle: 'Motore Venture Software',
       saasTag: 'Prodotti proprietari',
       saasDescription:
-        'Software verticali per acquisizione lead B2B in Svizzera, SEO locale automatizzata, pubblicazione social AI e gestione dati scolastici e veterinari.',
+        'Applicazioni verticali per ricerca contatti B2B in Svizzera, posizionamento locale automatico, gestione dati e flussi editoriali.',
       saasPoints: [
         'Accesso diretto in cloud con metriche operative reali',
-        'Architetture sviluppate internamente da kreativalab',
+        'Architetture sviluppate internamente dal nostro team',
         'Integrazione nativa con dati e directory svizzere',
       ],
-      saasCta: 'Esplora gli asset SaaS',
-      agencyTitle: 'Motore Agenzia & AI',
+      saasCta: 'Esplora i software',
+      agencyTitle: 'Motore Agenzia & Automazione',
       agencyTag: 'SitiTicino & Client Works',
       agencyDescription:
-        'Siti web veloci, piattaforme e-commerce, posizionamento Google in Ticino e segreterie vocali AI progettate per trasformare le visite in clienti.',
+        'Siti veloci, negozi online, visibilità su Google e segreterie telefoniche automatiche progettate per trasformare le visite in clienti.',
       agencyPoints: [
-        'Progetti ottimizzati per Core Web Vitals tutti in verde',
+        'Prestazioni ottimizzate per Core Web Vitals tutti in verde',
         'Presidio territoriale su Lugano, Bellinzona, Locarno e Mendrisio',
-        'Agenti AI vocali verticali per ristoranti e parrucchieri',
+        'Assistenti telefonici dedicati per ristoranti e saloni',
       ],
       agencyCta: 'Esplora i lavori agenzia',
     },
@@ -531,8 +570,71 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       privacyLink: 'Informativa Privacy (nLPD / GDPR)',
       cookieLink: 'Preferenze Cookie & Dati',
       impressumLink: 'Impressum (Dati aziendali)',
+      editorialPolicyLink: 'Policy Editoriale & Verifica Dati',
       languageTitle: 'Lingua',
       copyright: '© 2026 Kreativalab. Tutti i diritti riservati.',
+    },
+    pagination: {
+      showing: 'Visualizzati',
+      of: 'di',
+      prev: 'Precedente',
+      next: 'Successiva',
+      showAll: 'Mostra tutti',
+      showPaged: 'Vista compatta',
+      allCategories: 'Tutte',
+    },
+    eeat: {
+      eyebrow: 'Team, Affidabilità & Standard',
+      sectionTitle: 'Ingegneria trasparente guidata dai fondatori',
+      sectionSubtitle:
+        'Ogni piattaforma e sito web nasce internamente nel nostro studio svizzero. Nessun lavoro viene delegato all’esterno senza controllo diretto.',
+      teamTitle: 'Leadership tecnica ed editoriale',
+      trustTitle: 'Standard verificati e conformità',
+      editorialPolicyCta: 'Leggi la Policy Editoriale',
+      aboutTeamCta: 'Conosci il gruppo',
+      lastVerifiedLabel: 'Ultimo audit tecnico verificato',
+      members: [
+        {
+          name: 'Gabriele Sestito',
+          role: 'Co-Founder & Lead Software Architect',
+          location: 'Lugano · Dal 2018',
+          bio: 'Progetta architetture cloud, applicativi React e Next.js e sistemi di automazione vocale conformi alla protezione dati svizzera.',
+          expertise: 'TypeScript · Architetture Cloud · Core Web Vitals',
+        },
+        {
+          name: 'Luigi',
+          role: 'Co-Founder & SEO Growth Strategist',
+          location: 'Lugano · Dal 2018',
+          bio: 'Cura il posizionamento organico locale, l’ottimizzazione delle conversioni per PMI svizzere e la strategia commerciale B2B.',
+          expertise: 'SEO Locale · Strategia B2B · Google Business Profile',
+        },
+      ],
+      trustSignals: [
+        {
+          label: 'Core Web Vitals >= 90',
+          detail: 'Monitoraggio continuo su LCP, INP e stabilità del layout.',
+        },
+        {
+          label: 'Conformità nLPD & GDPR',
+          detail: 'Font locali, zero tracker invasivi e consenso esplicito.',
+        },
+        {
+          label: 'Standard Svizzera & SIX',
+          detail: 'Supporto nativo per fatture QR-Bill e pagamenti TWINT.',
+        },
+        {
+          label: 'Metriche Documentate',
+          detail: 'Dati dei casi studio basati su misurazioni reali dei clienti.',
+        },
+      ],
+    },
+    share: {
+      label: 'Condividi',
+      linkedin: 'LinkedIn',
+      x: 'X',
+      whatsapp: 'WhatsApp',
+      copyLink: 'Copia link',
+      copied: 'Copiato',
     },
     whatsapp: {
       label: 'WhatsApp',
@@ -581,10 +683,10 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       'ai-division': 'KI-Division',
     },
     hero: {
-      eyebrow: 'Kreativalab · Lugano, Schweiz',
+      eyebrow: 'Digital Studio · Italienische Schweiz',
       title: 'Digital Venture Studio & Agency',
       subtitle:
-        'Eine Gruppe mit zwei operativen Motoren: Wir entwickeln eigene B2B-SaaS-Plattformen und realisieren schnelle Websites, lokale SEO und KI-Sprachagenten für Unternehmen im Tessin.',
+        'Wir entwickeln eigene B2B-Cloud-Plattformen. Zudem bauen wir schnelle Websites, lokale Suchsichtbarkeit und Sprachassistenten für KMU.',
       ctaPrimary: 'Kostenloses 20-Min.-Gespräch buchen',
       ctaSecondary: 'Schreiben Sie uns',
       metrics: [
@@ -595,13 +697,13 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       ],
       studioPreviewTitle: 'Dual-Engine-Architektur',
       studioPreviewSubtitle: 'Eigene Ventures & Kundenlösungen',
-      engineSaasLabel: 'SaaS-Motor · 6 Plattformen',
-      engineAgencyLabel: 'Agentur-Motor · Tessin & KI',
+      engineSaasLabel: 'Produkt-Motor · 6 Plattformen',
+      engineAgencyLabel: 'Agentur-Motor · Web & Automation',
       statsBar: {
-        activeUsersLabel: 'Aktive SaaS-Nutzer',
+        activeUsersLabel: 'Aktive Nutzer',
         activeUsersSub: 'Auf {count} aktiven Cloud-Plattformen',
         projectsDeliveredLabel: 'Gelieferte Projekte',
-        projectsDeliveredSub: 'Websites, WebApps & KI in der CH',
+        projectsDeliveredSub: 'Websites, WebApps & Automation in CH',
         yearsExperienceLabel: 'Jahre Erfahrung',
         yearsExperienceSub: 'Seit 2018 · Studio in Lugano',
       },
@@ -609,25 +711,25 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
     dualEngine: {
       sectionTitle: 'Zwei Motoren, ein Engineering-Standard',
       sectionSubtitle:
-        'Die in unseren SaaS-Produkten bewährte Technik fließt direkt in jedes Kundenprojekt – mit messbaren Zielen für Ladezeit, Conversion und Google-Rankings.',
-      saasTitle: 'SaaS Venture Motor',
+        'Die in unseren Produkten bewährte Technik fließt direkt in jedes Kundenprojekt – mit klaren Zielen für Ladezeit und Conversion.',
+      saasTitle: 'Venture Software Motor',
       saasTag: 'Eigene Produkte',
       saasDescription:
-        'Spezialisierte Cloud-Software für Schweizer B2B-Lead-Generierung, automatisierte lokale SEO, KI-Social-Publishing und Branchen-Datenplattformen.',
+        'Spezialisierte Cloud-Software für Schweizer B2B-Lead-Suche, automatisierte Sichtbarkeit, Datenanalyse und Branchen-Workflows.',
       saasPoints: [
         'Direkter Cloud-Zugang mit produktiven Live-Metriken',
-        'Vollständig intern durch kreativalab entwickelt',
+        'Vollständig intern durch unser Team entwickelt',
         'Native Integration von Schweizer Branchen- und Geodaten',
       ],
-      saasCta: 'SaaS-Portfolio ansehen',
-      agencyTitle: 'Agentur & KI Motor',
+      saasCta: 'Software-Portfolio ansehen',
+      agencyTitle: 'Agentur & Automation Motor',
       agencyTag: 'SitiTicino & Kundenprojekte',
       agencyDescription:
-        'Hochleistungs-Websites, E-Commerce, lokale Sichtbarkeit im Tessin und KI-Telefonassistenten, die Anfragen rund um die Uhr in Buchungen verwandeln.',
+        'Schnelle Websites, Online-Shops, regionale Auffindbarkeit und digitale Telefonassistenten für messbare Buchungen.',
       agencyPoints: [
         'Core Web Vitals konsequent im grünen Bereich',
         'Lokale Präsenz in Lugano, Bellinzona, Locarno und Mendrisio',
-        'Branchenspezifische KI-Sprachagenten für Gastronomie & Salons',
+        'Spezialisierte Sprachassistenten für Gastronomie & Salons',
       ],
       agencyCta: 'Kundenprojekte ansehen',
     },
@@ -831,8 +933,71 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       privacyLink: 'Datenschutz (nDSG / DSGVO)',
       cookieLink: 'Cookie-Einstellungen & Speicher',
       impressumLink: 'Impressum & Unternehmensangaben',
+      editorialPolicyLink: 'Redaktionsrichtlinie & Datenprüfung',
       languageTitle: 'Sprache',
       copyright: '© 2026 Kreativalab. Alle Rechte vorbehalten.',
+    },
+    pagination: {
+      showing: 'Angezeigt',
+      of: 'von',
+      prev: 'Zurück',
+      next: 'Weiter',
+      showAll: 'Alle anzeigen',
+      showPaged: 'Kompakte Ansicht',
+      allCategories: 'Alle',
+    },
+    eeat: {
+      eyebrow: 'Team, Vertrauen & Standards',
+      sectionTitle: 'Transparentes Engineering durch die Gründer',
+      sectionSubtitle:
+        'Jede Plattform und Website entsteht direkt in unserem Studio in Lugano. Alle Leistungs- und Projektkennzahlen werden fortlaufend geprüft.',
+      teamTitle: 'Technische & strategische Leitung',
+      trustTitle: 'Verifizierte Standards & Compliance',
+      editorialPolicyCta: 'Redaktionsrichtlinie lesen',
+      aboutTeamCta: 'Über die Gruppe',
+      lastVerifiedLabel: 'Letztes technisches Audit',
+      members: [
+        {
+          name: 'Gabriele Sestito',
+          role: 'Co-Founder & Lead Software Architect',
+          location: 'Lugano · Seit 2018',
+          bio: 'Entwickelt Cloud-Architekturen, React/Next.js-Anwendungen und datenschutzkonforme Sprachautomatisierung für Schweizer Unternehmen.',
+          expertise: 'TypeScript · Cloud-Architektur · Core Web Vitals',
+        },
+        {
+          name: 'Luigi',
+          role: 'Co-Founder & SEO Growth Strategist',
+          location: 'Lugano · Seit 2018',
+          bio: 'Verantwortet lokale Suchmaschinenoptimierung, Conversion-Optimierung für Schweizer KMU und B2B-Wachstumsstrategien.',
+          expertise: 'Lokale SEO · B2B-Strategie · Google Business Profile',
+        },
+      ],
+      trustSignals: [
+        {
+          label: 'Core Web Vitals >= 90',
+          detail: 'Laufende Kontrolle von LCP, INP und Layout-Stabilität.',
+        },
+        {
+          label: 'nDSG & DSGVO konform',
+          detail: 'Lokal gehostete Schriften, keine Drittanbieter-Tracker.',
+        },
+        {
+          label: 'Schweizer SIX-Standards',
+          detail: 'Native Unterstützung für QR-Rechnungen und TWINT.',
+        },
+        {
+          label: 'Dokumentierte Ergebnisse',
+          detail: 'Fallstudienwerte basieren auf realen Kundendaten.',
+        },
+      ],
+    },
+    share: {
+      label: 'Teilen',
+      linkedin: 'LinkedIn',
+      x: 'X',
+      whatsapp: 'WhatsApp',
+      copyLink: 'Link kopieren',
+      copied: 'Kopiert',
     },
     whatsapp: {
       label: 'WhatsApp',
@@ -881,10 +1046,10 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       'ai-division': 'Division IA',
     },
     hero: {
-      eyebrow: 'Kreativalab · Lugano, Suisse',
+      eyebrow: 'Studio Digital · Suisse Italienne',
       title: 'Digital Venture Studio & Agency',
       subtitle:
-        'Un groupe à double moteur : nous créons des plateformes SaaS B2B propriétaires et concevons des sites rapides, du SEO local et des agents vocaux IA pour les entreprises du Tessin.',
+        'Nous créons nos propres plateformes cloud B2B. Nous concevons aussi des sites rapides, du référencement local et des assistants vocaux.',
       ctaPrimary: 'Réserver un appel gratuit de 20 min',
       ctaSecondary: 'Écrivez-nous',
       metrics: [
@@ -895,13 +1060,13 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       ],
       studioPreviewTitle: 'Architecture double moteur',
       studioPreviewSubtitle: 'Ventures internes & solutions clients',
-      engineSaasLabel: 'Moteur SaaS · 6 Plateformes',
-      engineAgencyLabel: 'Moteur Agence · Tessin & IA',
+      engineSaasLabel: 'Moteur Produits · 6 Plateformes',
+      engineAgencyLabel: 'Moteur Agence · Web & Automatisation',
       statsBar: {
-        activeUsersLabel: 'Utilisateurs SaaS actifs',
+        activeUsersLabel: 'Utilisateurs actifs',
         activeUsersSub: 'Sur {count} plateformes cloud live',
         projectsDeliveredLabel: 'Projets livrés',
-        projectsDeliveredSub: 'Sites, WebApps & IA en Suisse',
+        projectsDeliveredSub: 'Sites, WebApps & automatisation en CH',
         yearsExperienceLabel: 'Années d’expérience',
         yearsExperienceSub: 'Depuis 2018 · Studio à Lugano',
       },
@@ -909,25 +1074,25 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
     dualEngine: {
       sectionTitle: 'Deux moteurs, une même exigence technique',
       sectionSubtitle:
-        'L’ingénierie éprouvée sur nos produits SaaS alimente chaque mandat client avec des objectifs mesurables de vitesse et de conversion.',
-      saasTitle: 'Moteur Venture SaaS',
+        'L’ingénierie de nos logiciels guide chaque mandat client. Nos cibles : rapidité d’affichage, clarté et conversions mesurables.',
+      saasTitle: 'Moteur Venture Logiciels',
       saasTag: 'Produits propriétaires',
       saasDescription:
-        'Logiciels cloud dédiés à la prospection B2B en Suisse, au SEO local automatisé, à la publication sociale IA et à la gestion de données sectorielles.',
+        'Logiciels cloud dédiés à la prospection B2B en Suisse, à la visibilité locale automatisée et à la gestion de données sectorielles.',
       saasPoints: [
         'Accès cloud direct avec métriques opérationnelles réelles',
-        'Architectures développées en interne par kreativalab',
+        'Architectures développées en interne par notre équipe',
         'Intégration native des données et annuaires suisses',
       ],
-      saasCta: 'Explorer les actifs SaaS',
-      agencyTitle: 'Moteur Agence & IA',
+      saasCta: 'Explorer nos logiciels',
+      agencyTitle: 'Moteur Agence & Automatisation',
       agencyTag: 'SitiTicino & Projets Clients',
       agencyDescription:
-        'Sites web ultra-rapides, e-commerce, référencement local au Tessin et secrétariats vocaux IA disponibles 24h/24 pour transformer chaque visite en contact.',
+        'Sites web rapides, boutiques en ligne, présence locale sur Google et secrétariats vocaux disponibles 24h/24.',
       agencyPoints: [
         'Core Web Vitals optimisés dans le vert',
         'Présence locale à Lugano, Bellinzona, Locarno et Mendrisio',
-        'Agents vocaux IA spécialisés pour restaurants et salons',
+        'Assistants vocaux spécialisés pour restaurants et salons',
       ],
       agencyCta: 'Explorer les réalisations',
     },
@@ -1131,8 +1296,71 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       privacyLink: 'Confidentialité (nLPD / RGPD)',
       cookieLink: 'Préférences Cookies & Données',
       impressumLink: 'Impressum (Mentions légales)',
+      editorialPolicyLink: 'Politique Éditoriale & Vérification',
       languageTitle: 'Langue',
       copyright: '© 2026 Kreativalab. Tous droits réservés.',
+    },
+    pagination: {
+      showing: 'Affichage',
+      of: 'sur',
+      prev: 'Précédent',
+      next: 'Suivant',
+      showAll: 'Tout afficher',
+      showPaged: 'Vue compacte',
+      allCategories: 'Toutes',
+    },
+    eeat: {
+      eyebrow: 'Équipe, Fiabilité & Standards',
+      sectionTitle: 'Ingénierie transparente pilotée par les fondateurs',
+      sectionSubtitle:
+        'Chaque plateforme et site web est conçu au sein de notre studio à Lugano, avec des indicateurs techniques vérifiables.',
+      teamTitle: 'Direction technique et éditoriale',
+      trustTitle: 'Standards vérifiés et conformité',
+      editorialPolicyCta: 'Lire la Politique Éditoriale',
+      aboutTeamCta: 'Découvrir le groupe',
+      lastVerifiedLabel: 'Dernier audit technique vérifié',
+      members: [
+        {
+          name: 'Gabriele Sestito',
+          role: 'Co-Founder & Lead Software Architect',
+          location: 'Lugano · Depuis 2018',
+          bio: 'Conçoit des architectures cloud, applications React/Next.js et systèmes vocaux conformes au droit suisse.',
+          expertise: 'TypeScript · Architectures Cloud · Core Web Vitals',
+        },
+        {
+          name: 'Luigi',
+          role: 'Co-Founder & SEO Growth Strategist',
+          location: 'Lugano · Depuis 2018',
+          bio: 'Pilote le référencement local, l’optimisation des conversions pour PME suisses et la stratégie B2B.',
+          expertise: 'SEO Local · Stratégie B2B · Google Business Profile',
+        },
+      ],
+      trustSignals: [
+        {
+          label: 'Core Web Vitals >= 90',
+          detail: 'Suivi continu LCP, INP et stabilité visuelle.',
+        },
+        {
+          label: 'Conformité nLPD & RGPD',
+          detail: 'Polices locales et zéro traceur tiers invasif.',
+        },
+        {
+          label: 'Standards Suisse & SIX',
+          detail: 'Support natif des factures QR-Bill et TWINT.',
+        },
+        {
+          label: 'Métriques Documentées',
+          detail: 'Études de cas issues de mesures clients réelles.',
+        },
+      ],
+    },
+    share: {
+      label: 'Partager',
+      linkedin: 'LinkedIn',
+      x: 'X',
+      whatsapp: 'WhatsApp',
+      copyLink: 'Copier le lien',
+      copied: 'Copié',
     },
     whatsapp: {
       label: 'WhatsApp',
@@ -1181,10 +1409,10 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       'ai-division': 'AI Division',
     },
     hero: {
-      eyebrow: 'Kreativalab · Lugano, Switzerland',
+      eyebrow: 'Digital Studio · Italian-Speaking Switzerland',
       title: 'Digital Venture Studio & Agency',
       subtitle:
-        'One group powered by two engines: we build proprietary B2B SaaS platforms while delivering high-speed websites, local SEO, and AI voice agents for businesses across Ticino.',
+        'We engineer B2B cloud software platforms alongside fast websites, local search visibility, and automated voice receptionists.',
       ctaPrimary: 'Book a free 20-min call',
       ctaSecondary: 'Write to us',
       metrics: [
@@ -1195,13 +1423,13 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       ],
       studioPreviewTitle: 'Dual-engine architecture',
       studioPreviewSubtitle: 'Internal ventures & client builds',
-      engineSaasLabel: 'SaaS Engine · 6 Platforms',
-      engineAgencyLabel: 'Agency Engine · Ticino & AI',
+      engineSaasLabel: 'Product Engine · 6 Platforms',
+      engineAgencyLabel: 'Agency Engine · Web & Automation',
       statsBar: {
-        activeUsersLabel: 'Active SaaS users',
+        activeUsersLabel: 'Active users',
         activeUsersSub: 'Across {count} live cloud platforms',
         projectsDeliveredLabel: 'Projects delivered',
-        projectsDeliveredSub: 'Web, SaaS & AI builds across CH',
+        projectsDeliveredSub: 'Web, Cloud & Automation across CH',
         yearsExperienceLabel: 'Years of experience',
         yearsExperienceSub: 'Since 2018 · Lugano Studio',
       },
@@ -1209,25 +1437,25 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
     dualEngine: {
       sectionTitle: 'Two engines, one engineering standard',
       sectionSubtitle:
-        'The same product engineering behind our proprietary SaaS powers every agency client engagement with measurable speed and conversion targets.',
-      saasTitle: 'SaaS Venture Engine',
+        'Product engineering from our own platforms drives every client build. We prioritize sub-second speed and measurable conversion.',
+      saasTitle: 'Venture Software Engine',
       saasTag: 'Proprietary products',
       saasDescription:
-        'Focused cloud software for Swiss B2B lead generation, automated local SEO, AI social publishing, and vertical data intelligence.',
+        'Focused cloud software for Swiss B2B lead discovery, automated local search visibility, editorial workflows, and vertical data tools.',
       saasPoints: [
         'Direct cloud access backed by live operational metrics',
-        'Architected and maintained in-house by kreativalab',
+        'Architected and maintained in-house by our team',
         'Native Swiss business directory and geo-data pipelines',
       ],
-      saasCta: 'Explore SaaS assets',
-      agencyTitle: 'Agency & AI Engine',
+      saasCta: 'Explore software assets',
+      agencyTitle: 'Agency & Automation Engine',
       agencyTag: 'SitiTicino & Client Works',
       agencyDescription:
-        'High-speed websites, e-commerce, Ticino Google ranking, and 24/7 AI voice receptionists built to turn local traffic into booked revenue.',
+        'Fast corporate websites, online shops, regional search ranking, and 24/7 voice receptionists built to drive booked inquiries.',
       agencyPoints: [
         'Core Web Vitals engineered into the green zone',
-        'Dedicated local coverage for Lugano, Bellinzona, Locarno & Mendrisio',
-        'Vertical AI voice agents for restaurants and hair salons',
+        'Dedicated coverage for Lugano, Bellinzona, Locarno & Mendrisio',
+        'Vertical voice receptionists for restaurants and hair salons',
       ],
       agencyCta: 'Explore client works',
     },
@@ -1431,8 +1659,71 @@ export const TRANSLATIONS: Record<Language, UiStrings> = {
       privacyLink: 'Privacy Policy (Swiss FADP / GDPR)',
       cookieLink: 'Cookie Preferences & Storage',
       impressumLink: 'Impressum (Corporate Notice)',
+      editorialPolicyLink: 'Editorial Policy & Verification',
       languageTitle: 'Language',
       copyright: '© 2026 Kreativalab. All rights reserved.',
+    },
+    pagination: {
+      showing: 'Showing',
+      of: 'of',
+      prev: 'Previous',
+      next: 'Next',
+      showAll: 'Show all',
+      showPaged: 'Compact view',
+      allCategories: 'All',
+    },
+    eeat: {
+      eyebrow: 'Team, Trust & Standards',
+      sectionTitle: 'Transparent founder-led engineering',
+      sectionSubtitle:
+        'Every software platform and client website is engineered directly in our Lugano studio with verifiable technical benchmarks.',
+      teamTitle: 'Technical & editorial leadership',
+      trustTitle: 'Verified benchmarks & compliance',
+      editorialPolicyCta: 'Read Editorial Policy',
+      aboutTeamCta: 'About the group',
+      lastVerifiedLabel: 'Last verified technical audit',
+      members: [
+        {
+          name: 'Gabriele Sestito',
+          role: 'Co-Founder & Lead Software Architect',
+          location: 'Lugano · Since 2018',
+          bio: 'Architects cloud platforms, React and Next.js applications, and Swiss privacy-compliant voice automation.',
+          expertise: 'TypeScript · Cloud Architecture · Core Web Vitals',
+        },
+        {
+          name: 'Luigi',
+          role: 'Co-Founder & SEO Growth Strategist',
+          location: 'Lugano · Since 2018',
+          bio: 'Leads regional search strategy, conversion optimization for Swiss SMEs, and B2B commercial partnerships.',
+          expertise: 'Local SEO · B2B Growth · Google Business Profile',
+        },
+      ],
+      trustSignals: [
+        {
+          label: 'Core Web Vitals >= 90',
+          detail: 'Continuous auditing across LCP, INP, and layout stability.',
+        },
+        {
+          label: 'Swiss FADP & GDPR Ready',
+          detail: 'Self-hosted fonts, zero third-party ad trackers.',
+        },
+        {
+          label: 'Swiss SIX Standards',
+          detail: 'Native support for QR-Bill invoicing and TWINT.',
+        },
+        {
+          label: 'Audited Outcomes',
+          detail: 'Case study metrics grounded in real client telemetry.',
+        },
+      ],
+    },
+    share: {
+      label: 'Share',
+      linkedin: 'LinkedIn',
+      x: 'X',
+      whatsapp: 'WhatsApp',
+      copyLink: 'Copy link',
+      copied: 'Copied',
     },
     whatsapp: {
       label: 'WhatsApp',

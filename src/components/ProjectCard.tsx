@@ -131,55 +131,49 @@ export function ProjectCard({ project, lang, onNavigate }: ProjectCardProps) {
             />
           </button>
 
-          <div
-            id={stackPanelId}
-            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-              isMobileStackOpen
-                ? 'grid-rows-[1fr] opacity-100 mt-2'
-                : 'grid-rows-[0fr] opacity-0'
-            }`}
-          >
-            <div className="overflow-hidden">
-              <div className="rounded-xl border border-[#E5E2DC] bg-[#F3F1EC] dark:border-[#292524] dark:bg-[#0C0A09] p-3 space-y-3">
-                <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
-                    {t.filterSection.techStackHeading}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.techStack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] px-2 py-1 font-mono text-[11px] dark:text-[#FAFAF9]"
-                      >
-                        <span
-                          className="h-1.5 w-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: accentVar }}
-                          aria-hidden="true"
-                        />
-                        <span>{tech}</span>
-                      </span>
-                    ))}
-                  </div>
+          {isMobileStackOpen && (
+            <div
+              id={stackPanelId}
+              className="mt-2 rounded-xl border border-[#E5E2DC] bg-[#F3F1EC] dark:border-[#292524] dark:bg-[#0C0A09] p-3 space-y-3"
+            >
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
+                  {t.filterSection.techStackHeading}
                 </div>
-
-                <div className="pt-2 border-t border-[#E5E2DC] dark:border-[#292524]/80">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
-                    {t.filterSection.technicalTagsHeading}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {technicalTags.map((tag) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {project.techStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] px-2 py-1 font-mono text-[11px] dark:text-[#FAFAF9]"
+                    >
                       <span
-                        key={tag}
-                        className="inline-flex items-center rounded-md border border-[#E5E2DC] bg-white text-[#57534E] dark:border-[#292524] dark:bg-[#141210] px-2 py-1 text-[11px] dark:text-[#A8A29E]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                        className="h-1.5 w-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: accentVar }}
+                        aria-hidden="true"
+                      />
+                      <span>{tech}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[#E5E2DC] dark:border-[#292524]/80">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
+                  {t.filterSection.technicalTagsHeading}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {technicalTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center rounded-md border border-[#E5E2DC] bg-white text-[#57534E] dark:border-[#292524] dark:bg-[#141210] px-2 py-1 text-[11px] dark:text-[#A8A29E]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -200,6 +194,7 @@ export function ProjectCard({ project, lang, onNavigate }: ProjectCardProps) {
             }}
           >
             <span>{t.filterSection.visitSite}</span>
+            <span className="sr-only"> — {project.name}</span>
             <ArrowRight
               className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
               aria-hidden="true"

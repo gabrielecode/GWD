@@ -85,6 +85,7 @@ function generateSitemap() {
       onlyIt: true,
     })),
     { path: '/chi-siamo', changefreq: 'monthly', priority: '0.7' },
+    { path: '/editorial-policy', changefreq: 'monthly', priority: '0.6' },
     { path: '/contatti', changefreq: 'monthly', priority: '0.8' },
   ];
 

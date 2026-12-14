@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Monitor, Smartphone } from 'lucide-react';
+import { Monitor, Smartphone } from 'lucide-react';
 import { ThumbnailSkeletonOverlay } from './ProjectCardSkeleton';
+import { buildWebpSrcSet } from '../utils/imageHelper';
 
 export interface BrowserFrameProps {
   url: string;
@@ -32,7 +33,7 @@ export function BrowserFrame({
   const [screenshotError, setScreenshotError] = useState(false);
   const [fallbackSettled, setFallbackSettled] = useState(false);
 
-  const shouldUseScreenshot = !previewImage && allowScreenshotApi && !screenshotError;
+  const shouldUseScreenshot = false && !previewImage && allowScreenshotApi && !screenshotError;
   const isPreviewReady = shouldUseScreenshot ? screenshotLoaded : true;
   const showSkeleton = shouldUseScreenshot && !isPreviewReady && !fallbackSettled;
 
@@ -122,16 +123,11 @@ export function BrowserFrame({
             <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]/80" />
           </div>
 
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${title} — ${domainLabel}`}
-            className="flex-1 min-w-0 flex items-center justify-center gap-1 rounded bg-white border border-[#E5E2DC]/80 text-[#57534E] hover:text-[#141210] dark:border-transparent dark:bg-[#0C0A09] px-2 py-0.5 font-mono text-[9px] dark:text-[#A8A29E] dark:hover:text-[#FAFAF9] transition-colors"
+          <span
+            className="flex-1 min-w-0 flex items-center justify-center gap-1 rounded bg-white border border-[#E5E2DC]/80 text-[#57534E] dark:border-transparent dark:bg-[#0C0A09] px-2 py-0.5 font-mono text-[9px] dark:text-[#A8A29E]"
           >
             <span className="truncate">https://{domainLabel}</span>
-            <ArrowUpRight className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />
-          </a>
+          </span>
 
           <div
             className="inline-flex items-center rounded-md border border-[#E5E2DC] bg-white dark:border-[#292524] dark:bg-[#0C0A09] p-0.5 shrink-0"
@@ -142,6 +138,7 @@ export function BrowserFrame({
               type="button"
               onClick={() => setViewportMode('desktop')}
               aria-pressed={viewportMode === 'desktop'}
+              aria-label={`Vista desktop per ${title}`}
               title="Vista Desktop"
               className={`flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center rounded transition-colors cursor-pointer touch-manipulation ${
                 viewportMode === 'desktop'
@@ -155,6 +152,7 @@ export function BrowserFrame({
               type="button"
               onClick={() => setViewportMode('mobile')}
               aria-pressed={viewportMode === 'mobile'}
+              aria-label={`Vista mobile per ${title}`}
               title="Vista Mobile"
               className={`flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center rounded transition-colors cursor-pointer touch-manipulation ${
                 viewportMode === 'mobile'
@@ -167,13 +165,9 @@ export function BrowserFrame({
           </div>
         </div>
 
-        {/* Interactive Clickable Viewport Wrapping the Website Link */}
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Apri anteprima live di ${title} su ${domainLabel}`}
-          className="block relative w-full aspect-video overflow-hidden bg-[#0C0A09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF]"
+        {/* Visual Preview Viewport */}
+        <div
+          className="block relative w-full aspect-video overflow-hidden bg-[#0C0A09]"
         >
           <div ref={stageRef} className="relative h-full w-full overflow-hidden flex items-center justify-center bg-[#0C0A09]">
             {viewportMode === 'desktop' ? (
@@ -181,7 +175,11 @@ export function BrowserFrame({
                 {previewImage ? (
                   <img
                     src={previewImage}
+                    srcSet={buildWebpSrcSet(previewImage)}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
                     alt={`Anteprima desktop della piattaforma ${title} (${domainLabel})`}
+                    width={1280}
+                    height={720}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-contain object-center"
@@ -266,7 +264,7 @@ export function BrowserFrame({
               </div>
             )}
           </div>
-        </a>
+        </div>
       </div>
     </div>
   );

@@ -650,8 +650,10 @@ export function QuotesPanel({
               <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-[#0F766E] pb-5">
                 <div className="flex items-center gap-3">
                   <img
-                    src="/logo.jpg"
+                    src="/logo.webp"
                     alt="Kreativalab"
+                    width={48}
+                    height={48}
                     className="h-12 w-12 rounded-lg object-cover border border-[#E5E2DC]"
                   />
                   <div>

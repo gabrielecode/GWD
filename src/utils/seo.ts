@@ -98,7 +98,23 @@ function buildOrganizationSchema(origin: string): Record<string, unknown> {
     name: BUSINESS_INFO.combinedBrand,
     legalName: BUSINESS_INFO.brandName,
     url: origin,
-    logo: `${origin}/logo.jpg`,
+    logo: `${origin}/logo.webp`,
+    foundingDate: '2018',
+    founder: [
+      {
+        '@type': 'Person',
+        name: 'Gabriele Sestito',
+        jobTitle: 'Co-Founder & Lead Software Architect',
+        worksFor: { '@id': `${origin}/#organization` },
+      },
+      {
+        '@type': 'Person',
+        name: 'Luigi',
+        jobTitle: 'Co-Founder & Growth / SEO Strategist',
+        worksFor: { '@id': `${origin}/#organization` },
+      },
+    ],
+    publishingPrinciples: `${origin}/editorial-policy`,
     sameAs,
     contactPoint: BUSINESS_INFO.phones.map((p) => ({
       '@type': 'ContactPoint',
@@ -855,6 +871,54 @@ export function resolveSeoMetadata(params: {
     };
   }
 
+  // 8a. Editorial Policy (/editorial-policy)
+  if (path === '/editorial-policy') {
+    const titleByLang: Record<Language, string> = {
+      it: 'Policy Editoriale & Verifica Dati | Kreativalab',
+      de: 'Redaktionsrichtlinie & Datenprüfung | Kreativalab',
+      fr: 'Politique Éditoriale & Vérification | Kreativalab',
+      en: 'Editorial Policy & Verification | Kreativalab',
+    };
+    const descByLang: Record<Language, string> = {
+      it: 'Metodologia editoriale di kreativalab: verifica benchmark Core Web Vitals, trasparenza AI, metriche dei casi studio e conformità nLPD.',
+      de: 'Redaktionelle Methodik von kreativalab: Core-Web-Vitals-Prüfung, KI-Transparenz, Fallstudien-Metriken und nDSG-Konformität.',
+      fr: 'Méthodologie éditoriale de kreativalab : vérification Core Web Vitals, transparence IA, métriques clients et conformité nLPD.',
+      en: 'kreativalab editorial standards: Core Web Vitals verification, AI transparency, client metrics auditing, and Swiss FADP compliance.',
+    };
+    return {
+      title: clampText(titleByLang[lang], 60),
+      description: clampText(descByLang[lang], 155),
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogLocaleAlternates,
+      ogImage,
+      ogImageAlt,
+      robots: 'index, follow',
+      hreflangs,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          {
+            '@type': 'WebPage',
+            '@id': `${canonicalUrl}#webpage`,
+            url: canonicalUrl,
+            name: titleByLang[lang],
+            description: descByLang[lang],
+            datePublished: '2026-02-01',
+            dateModified: '2026-12-14',
+            publisher: { '@id': `${origin}/#organization` },
+          },
+          buildBreadcrumbSchema(origin, [
+            { name: t.seoUi.homeLabel, url: buildCanonicalRouteUrl(origin, '/', lang) },
+            { name: t.footer.editorialPolicyLink, url: canonicalUrl },
+          ]),
+        ],
+      },
+    };
+  }
+
   // 8b. Admin & Affiliate Portal Routes
   if (path === '/admin/affiliates' || path === '/admin/payouts') {
     const isPayouts = path === '/admin/payouts';
@@ -954,6 +1018,18 @@ export function resolveSeoMetadata(params: {
           name: BUSINESS_INFO.combinedBrand,
           inLanguage: ['it-CH', 'de-CH', 'fr-CH', 'en'],
           publisher: { '@id': `${origin}/#organization` },
+        },
+        {
+          '@type': 'WebPage',
+          '@id': `${origin}/#webpage`,
+          url: buildCanonicalRouteUrl(origin, '/', lang),
+          name: homeTitles[lang],
+          description: homeDescs[lang],
+          isPartOf: { '@id': `${origin}/#website` },
+          about: { '@id': `${origin}/#organization` },
+          datePublished: '2024-01-15',
+          dateModified: '2026-12-14',
+          publishingPrinciples: `${origin}/editorial-policy`,
         },
       ],
     },

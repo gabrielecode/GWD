@@ -76,6 +76,37 @@ function applySeoToHtml(templateHtml, seo) {
     () => `<meta property="og:url" content="${safeCanonical}" />`
   );
 
+  html = html.replace(
+    /<meta\s+name=["']twitter:title["'][\s\S]*?\/?>/i,
+    () => `<meta name="twitter:title" content="${safeTitle}" />`
+  );
+
+  html = html.replace(
+    /<meta\s+name=["']twitter:description["'][\s\S]*?\/?>/i,
+    () => `<meta name="twitter:description" content="${safeDesc}" />`
+  );
+
+  if (Array.isArray(seo.hreflangs) && seo.hreflangs.length > 0) {
+    const hreflangTags = seo.hreflangs
+      .map(
+        (h) =>
+          `<link rel="alternate" hreflang="${escapeHtml(h.hreflang)}" href="${escapeHtml(h.href)}" data-seo-managed="true" />`
+      )
+      .join('\n    ');
+    html = html.replace(
+      /(?:\s*<link\s+rel=["']alternate["'][^>]*data-seo-managed=["']true["'][^>]*\/?>)+/i,
+      () => `\n    ${hreflangTags}`
+    );
+  }
+
+  if (seo.jsonLd) {
+    const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c');
+    html = html.replace(
+      /<script\s+id=["']kreativalab-jsonld["'][\s\S]*?<\/script>/i,
+      () => `<script id="kreativalab-jsonld" type="application/ld+json">${safeJsonLd}</script>`
+    );
+  }
+
   return html;
 }
 

@@ -6,6 +6,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { DevicePreview } from '../components/DevicePreview';
 import { ProjectCard } from '../components/ProjectCard';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { SocialShareButtons } from '../components/SocialShareButtons';
 
 interface WorkDetailViewProps {
   project: ProjectItem;
@@ -87,8 +88,15 @@ export function WorkDetailView({
               className="inline-flex items-center gap-2 rounded-full border border-[#E5E2DC] dark:border-[#292524] bg-white dark:bg-[#1C1917] px-5 py-3 text-sm font-medium text-[#141210] dark:text-[#FAFAF9] hover:border-[#B45309] dark:hover:border-[#FBBF24] transition-colors min-h-[44px]"
             >
               <span>{t.caseDetail.visitLiveSite}</span>
+              <span className="sr-only"> — {project.name}</span>
             </a>
           </div>
+
+          <SocialShareButtons
+            lang={lang}
+            title={`${project.name} — kreativalab`}
+            className="pt-2"
+          />
         </div>
 
         {/* Quantitative Metrics Summary */}

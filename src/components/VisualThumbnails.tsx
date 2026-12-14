@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Language, ProjectItem } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { BrowserFrame } from './BrowserFrame';
+import { buildWebpSrcSet } from '../utils/imageHelper';
 
 export function HeroAtmosphericArt({ lang = 'it' }: { lang?: Language }) {
   const [heroLoaded, setHeroLoaded] = useState(false);
@@ -33,23 +34,22 @@ export function HeroAtmosphericArt({ lang = 'it' }: { lang?: Language }) {
         </div>
       )}
 
-      <picture>
-        <source srcSet="/assets/aistudio/hero-ecosystem.webp" type="image/webp" />
-        <img
-          ref={imgRef}
-          src="/assets/aistudio/AI_marketing_network_UI_illustra__8cfdf428_b55f773d.jpg"
-          alt={t.seoUi.heroImageAlt}
-          width={1376}
-          height={768}
-          fetchPriority="high"
-          decoding="async"
-          onLoad={() => setHeroLoaded(true)}
-          className={`h-full w-full object-cover object-[48%_56%] scale-[1.15] select-none transition-opacity duration-500 ${
-            heroLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
-          loading="eager"
-        />
-      </picture>
+      <img
+        ref={imgRef}
+        src="/assets/aistudio/hero-ecosystem.webp"
+        srcSet="/assets/aistudio/hero-ecosystem-640.webp 640w, /assets/aistudio/hero-ecosystem.webp 1376w"
+        sizes="(max-width: 1024px) 100vw, 720px"
+        alt={t.seoUi.heroImageAlt}
+        width={1376}
+        height={768}
+        fetchPriority="high"
+        decoding="async"
+        onLoad={() => setHeroLoaded(true)}
+        className={`h-full w-full object-cover object-[48%_56%] scale-[1.15] select-none transition-opacity duration-500 ${
+          heroLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
+        loading="eager"
+      />
 
       {/* Edge-blending vignette to integrate cleanly with dark charcoal surface and trim baked screenshot borders */}
       <div
@@ -549,9 +549,13 @@ export function ServicePreviewThumbnail({
         <div className="relative w-full aspect-video overflow-hidden bg-white dark:bg-[#141210]">
           {kind === 'saas' && !saasImageFailed && (
             <img
-              src="/assets/aistudio/SaaS_Venture_Engine_ecosystem_il__907e0ffe_2K_2f473bd2.jpg"
+              src="/assets/aistudio/SaaS_Venture_Engine_ecosystem_il__907e0ffe_2K_2f473bd2.webp"
+              srcSet={buildWebpSrcSet('/assets/aistudio/SaaS_Venture_Engine_ecosystem_il__907e0ffe_2K_2f473bd2.webp')}
+              sizes="(max-width: 640px) 100vw, 320px"
               alt={title}
-              loading="lazy"
+              width={1280}
+              height={714}
+              loading="eager"
               decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setSaasImageFailed(true)}
@@ -584,9 +588,13 @@ export function ServicePreviewThumbnail({
 
           {kind === 'siti-web' && !sitiWebImageFailed && (
             <img
-              src="/assets/aistudio/Processor_radiating_data_streams_5718adc5_2K_e700c33a.jpg"
+              src="/assets/aistudio/Processor_radiating_data_streams_5718adc5_2K_e700c33a.webp"
+              srcSet={buildWebpSrcSet('/assets/aistudio/Processor_radiating_data_streams_5718adc5_2K_e700c33a.webp')}
+              sizes="(max-width: 640px) 100vw, 320px"
               alt={title}
-              loading="lazy"
+              width={1280}
+              height={714}
+              loading="eager"
               decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setSitiWebImageFailed(true)}
@@ -619,8 +627,12 @@ export function ServicePreviewThumbnail({
 
           {kind === 'seo-locale' && !seoLocaleImageFailed && (
             <img
-              src="/assets/aistudio/Local_SEO_map_UI_illustration_5b28f848_08b03cbf.jpg"
+              src="/assets/aistudio/Local_SEO_map_UI_illustration_5b28f848_08b03cbf.webp"
+              srcSet={buildWebpSrcSet('/assets/aistudio/Local_SEO_map_UI_illustration_5b28f848_08b03cbf.webp')}
+              sizes="(max-width: 640px) 100vw, 320px"
               alt={title}
+              width={1280}
+              height={714}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -650,8 +662,12 @@ export function ServicePreviewThumbnail({
 
           {kind === 'agenti-ai' && !agentiAiImageFailed && (
             <img
-              src="/assets/aistudio/AI_voice_agents_UI_illustration_e3800a2f_e8189bb5.jpg"
+              src="/assets/aistudio/AI_voice_agents_UI_illustration_e3800a2f_e8189bb5.webp"
+              srcSet={buildWebpSrcSet('/assets/aistudio/AI_voice_agents_UI_illustration_e3800a2f_e8189bb5.webp')}
+              sizes="(max-width: 640px) 100vw, 320px"
               alt={title}
+              width={1280}
+              height={714}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"

@@ -2,14 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  BookOpen,
   Briefcase,
   Calendar,
   Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Globe,
   Layers,
   MapPin,
   Play,
   Search,
+  ShieldCheck,
   Sparkles,
   Star,
   TrendingUp,
@@ -35,6 +40,7 @@ import { FeaturedProductsCarousel } from '../components/FeaturedProductsCarousel
 import { SitiTicinoAppsSection } from '../components/SitiTicinoAppsSection';
 import { ProjectCardSkeleton } from '../components/ProjectCardSkeleton';
 import { ServiceFaqSection } from '../components/ServiceFaqSection';
+import { SocialShareButtons } from '../components/SocialShareButtons';
 import { getHeroStudioStats } from '../utils/studioStats';
 
 interface HomeViewProps {
@@ -43,6 +49,8 @@ interface HomeViewProps {
   onFilterChange: (filter: ProjectFilter) => void;
   onNavigate: (path: string, city?: TicinoCitySlug) => void;
 }
+
+const ITEMS_PER_PAGE = 6;
 
 export function HomeView({
   lang,
@@ -54,18 +62,22 @@ export function HomeView({
   const heroStats = getHeroStudioStats(lang);
   const [selectedCaseSlug, setSelectedCaseSlug] = useState<string>('reverse-editing');
   const [searchQuery, setSearchQuery] = useState('');
+  const [projectsPage, setProjectsPage] = useState(1);
+  const [showAllProjects, setShowAllProjects] = useState(false);
   const [isGridLoading, setIsGridLoading] = useState(false);
   const isFirstFilterRun = useRef(true);
 
   useEffect(() => {
+    setProjectsPage(1);
+    setShowAllProjects(false);
     if (isFirstFilterRun.current) {
       isFirstFilterRun.current = false;
       setIsGridLoading(true);
-      const initialTimer = window.setTimeout(() => setIsGridLoading(false), 320);
+      const initialTimer = window.setTimeout(() => setIsGridLoading(false), 260);
       return () => window.clearTimeout(initialTimer);
     }
     setIsGridLoading(true);
-    const filterTimer = window.setTimeout(() => setIsGridLoading(false), 220);
+    const filterTimer = window.setTimeout(() => setIsGridLoading(false), 200);
     return () => window.clearTimeout(filterTimer);
   }, [activeFilter, searchQuery]);
 
@@ -81,6 +93,15 @@ export function HomeView({
       p.shortDescription[lang].toLowerCase().includes(normalizedQuery)
     );
   });
+
+  const totalProjectPages = Math.max(1, Math.ceil(filteredProjects.length / ITEMS_PER_PAGE));
+  const safeProjectsPage = Math.min(projectsPage, totalProjectPages);
+  const visibleProjects = showAllProjects
+    ? filteredProjects
+    : filteredProjects.slice(
+        (safeProjectsPage - 1) * ITEMS_PER_PAGE,
+        safeProjectsPage * ITEMS_PER_PAGE
+      );
 
   const showcaseCases = PROJECTS.filter((p) =>
     ['reverse-editing', 'speedyjob', 'il-vicolo-lugano', 'aurora-ai'].includes(
@@ -192,19 +213,18 @@ export function HomeView({
 
               <div className="lg:col-span-7">
                 <div className="relative h-full min-h-[260px] sm:min-h-[340px] lg:min-h-[400px] w-full overflow-hidden rounded-2xl border border-[#E5E2DC] dark:border-[#292524] bg-[#0C0A09] shadow-2xl">
-                  <picture>
-                    <source srcSet="/assets/aistudio/hero-ecosystem.webp" type="image/webp" />
-                    <img
-                      src="/assets/aistudio/AI_marketing_network_UI_illustra__8cfdf428_b55f773d.jpg"
-                      alt={t.seoUi.heroImageAlt}
-                      width={1376}
-                      height={768}
-                      loading="eager"
-                      fetchPriority="high"
-                      decoding="async"
-                      className="h-full w-full object-cover object-[48%_56%] scale-[1.15] select-none"
-                    />
-                  </picture>
+                  <img
+                    src="/assets/aistudio/hero-ecosystem.webp"
+                    srcSet="/assets/aistudio/hero-ecosystem-640.webp 640w, /assets/aistudio/hero-ecosystem.webp 1376w"
+                    sizes="(max-width: 1024px) 100vw, 720px"
+                    alt={t.seoUi.heroImageAlt}
+                    width={1376}
+                    height={768}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="h-full w-full object-cover object-[48%_56%] scale-[1.15] select-none"
+                  />
 
                   {/* Edge-blending vignette to integrate cleanly with dark charcoal surface and trim baked screenshot borders */}
                   <div
@@ -392,9 +412,9 @@ export function HomeView({
               >
                 <div className="w-full">
                   <ServicePreviewThumbnail kind={card.kind} title={card.title} />
-                  <h3 className="font-display text-lg font-semibold text-[#141210] dark:text-[#FAFAF9] mb-2">
+                  <div className="font-display text-lg font-semibold text-[#141210] dark:text-[#FAFAF9] mb-2">
                     {card.title}
-                  </h3>
+                  </div>
                   <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#A8A29E] leading-relaxed line-clamp-3">
                     {card.desc}
                   </p>
@@ -596,15 +616,71 @@ export function HomeView({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProjects.map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  lang={lang}
-                  onNavigate={(p) => onNavigate(p)}
-                />
-              ))}
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {visibleProjects.map((project) => (
+                  <ProjectCard
+                    key={project.slug}
+                    project={project}
+                    lang={lang}
+                    onNavigate={(p) => onNavigate(p)}
+                  />
+                ))}
+              </div>
+
+              {filteredProjects.length > ITEMS_PER_PAGE && (
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#E5E2DC] dark:border-[#292524]">
+                  <span className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+                    {t.pagination.showing} {visibleProjects.length} {t.pagination.of}{' '}
+                    {filteredProjects.length}
+                  </span>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!showAllProjects && totalProjectPages > 1 && (
+                      <div className="inline-flex items-center gap-1 rounded-full border border-[#E5E2DC] bg-white dark:border-[#292524] dark:bg-[#1C1917] p-1">
+                        <button
+                          type="button"
+                          disabled={safeProjectsPage <= 1}
+                          onClick={() => setProjectsPage((p) => Math.max(1, p - 1))}
+                          aria-label={t.pagination.prev}
+                          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#141210] hover:bg-[#F3F1EC] disabled:opacity-40 dark:text-[#FAFAF9] dark:hover:bg-[#292524] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="hidden sm:inline">{t.pagination.prev}</span>
+                        </button>
+                        <span className="px-2 font-mono text-xs tabular-nums text-[#57534E] dark:text-[#A8A29E]">
+                          {safeProjectsPage} / {totalProjectPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeProjectsPage >= totalProjectPages}
+                          onClick={() =>
+                            setProjectsPage((p) => Math.min(totalProjectPages, p + 1))
+                          }
+                          aria-label={t.pagination.next}
+                          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#141210] hover:bg-[#F3F1EC] disabled:opacity-40 dark:text-[#FAFAF9] dark:hover:bg-[#292524] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                        >
+                          <span className="hidden sm:inline">{t.pagination.next}</span>
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAllProjects((prev) => !prev);
+                        setProjectsPage(1);
+                      }}
+                      className="inline-flex items-center rounded-full border border-[#E5E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#141210] hover:border-[#0F766E] dark:border-[#292524] dark:bg-[#1C1917] dark:text-[#FAFAF9] dark:hover:border-[#2DD4BF] transition-colors cursor-pointer whitespace-nowrap min-h-[38px]"
+                    >
+                      {showAllProjects
+                        ? t.pagination.showPaged
+                        : `${t.pagination.showAll} (${filteredProjects.length})`}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -720,6 +796,7 @@ export function HomeView({
                   className="inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#141210] dark:text-[#A8A29E] dark:hover:text-[#FAFAF9]"
                 >
                   <span>{t.caseDetail.visitLiveSite}</span>
+                  <span className="sr-only"> — {activeCase.name}</span>
                 </a>
               </div>
             </div>
@@ -846,6 +923,124 @@ export function HomeView({
         onNavigate={(p) => onNavigate(p)}
       />
 
+      {/* BLOCK 7C: E-E-A-T, TEAM AUTHORITY & SOCIAL SHARING */}
+      <section aria-labelledby="eeat-authority-heading">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-medium uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
+                {t.eeat.eyebrow}
+              </p>
+              <h2
+                id="eeat-authority-heading"
+                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141210] dark:text-[#FAFAF9]"
+              >
+                {t.eeat.sectionTitle}
+              </h2>
+              <p className="text-sm sm:text-base text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+                {t.eeat.sectionSubtitle}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#57534E] dark:text-[#A8A29E] shrink-0">
+              <ShieldCheck className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+              <span>{t.eeat.lastVerifiedLabel}:</span>
+              <time dateTime="2026-12-14" className="font-semibold text-[#141210] dark:text-[#FAFAF9] tabular-nums">
+                14.12.2026
+              </time>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Founders & Editorial Ownership */}
+            <div className="lg:col-span-7 rounded-2xl border border-[#E5E2DC] dark:border-[#292524] bg-white dark:bg-[#1C1917] p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-sm dark:shadow-none">
+              <div className="space-y-4">
+                <h3 className="font-display text-lg font-semibold text-[#141210] dark:text-[#FAFAF9]">
+                  {t.eeat.teamTitle}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {t.eeat.members.map((member) => (
+                    <div
+                      key={member.name}
+                      className="rounded-xl border border-[#E5E2DC] dark:border-[#292524] bg-[#F3F1EC]/70 dark:bg-[#0C0A09]/70 p-4 space-y-2"
+                    >
+                      <div>
+                        <div className="font-display text-base font-bold text-[#141210] dark:text-[#FAFAF9]">
+                          {member.name}
+                        </div>
+                        <div className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF]">
+                          {member.role}
+                        </div>
+                        <div className="text-[11px] font-mono text-[#57534E] dark:text-[#A8A29E] mt-0.5">
+                          {member.location}
+                        </div>
+                      </div>
+                      <p className="text-xs text-[#57534E] dark:text-[#A8A29E] leading-relaxed">
+                        {member.bio}
+                      </p>
+                      <div className="pt-2 border-t border-[#E5E2DC] dark:border-[#292524] font-mono text-[11px] text-[#141210] dark:text-[#FAFAF9]">
+                        {member.expertise}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E5E2DC] dark:border-[#292524]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/editorial-policy')}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/35 dark:border-[#2DD4BF]/40 bg-[#0F766E]/10 dark:bg-[#2DD4BF]/10 px-4 py-2 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#0F766E]/15 dark:hover:bg-[#2DD4BF]/20 transition-colors cursor-pointer min-h-[38px]"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.eeat.editorialPolicyCta}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/chi-siamo')}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#141210] dark:text-[#FAFAF9] hover:underline underline-offset-4 cursor-pointer min-h-[38px]"
+                  >
+                    <span>{t.eeat.aboutTeamCta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <SocialShareButtons lang={lang} />
+              </div>
+            </div>
+
+            {/* Verified Standards Grid */}
+            <div className="lg:col-span-5 rounded-2xl border border-[#E5E2DC] dark:border-[#292524] bg-white dark:bg-[#1C1917] p-6 sm:p-7 space-y-4 shadow-sm dark:shadow-none">
+              <h3 className="font-display text-lg font-semibold text-[#141210] dark:text-[#FAFAF9]">
+                {t.eeat.trustTitle}
+              </h3>
+              <ul className="space-y-3">
+                {t.eeat.trustSignals.map((sig) => (
+                  <li
+                    key={sig.label}
+                    className="flex items-start gap-3 rounded-xl border border-[#E5E2DC] dark:border-[#292524] bg-[#F3F1EC]/60 dark:bg-[#0C0A09]/60 p-3.5"
+                  >
+                    <CheckCircle2
+                      className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF] mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-xs sm:text-sm font-semibold text-[#141210] dark:text-[#FAFAF9]">
+                        {sig.label}
+                      </div>
+                      <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5 leading-relaxed">
+                        {sig.detail}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* BLOCK 8: CONTATTO RAPIDO */}
       <section id="contatto-rapido">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
@@ -869,9 +1064,9 @@ export function HomeView({
                   <div className="flex items-start gap-3">
                     <Calendar className="h-5 w-5 text-[#B45309] dark:text-[#FBBF24] mt-0.5 shrink-0" aria-hidden="true" />
                     <div>
-                      <h3 className="font-display text-sm font-semibold text-[#141210] dark:text-[#FAFAF9]">
+                      <div className="font-display text-sm font-semibold text-[#141210] dark:text-[#FAFAF9]">
                         {t.quickContact.bookCallTitle}
-                      </h3>
+                      </div>
                       <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
                         {t.quickContact.bookCallSub}
                       </p>

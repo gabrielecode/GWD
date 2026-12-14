@@ -164,6 +164,17 @@ function getBreadcrumbItems(currentPath: string, lang: Language): BreadcrumbItem
     items.push({ label: 'Cookie Preferences' });
   } else if (currentPath === '/impressum') {
     items.push({ label: 'Impressum' });
+  } else if (currentPath === '/editorial-policy') {
+    items.push({
+      label:
+        lang === 'de'
+          ? 'Redaktionsrichtlinie'
+          : lang === 'fr'
+          ? 'Politique Éditoriale'
+          : lang === 'en'
+          ? 'Editorial Policy'
+          : 'Policy Editoriale',
+    });
   } else if (currentPath === '/admin/affiliates') {
     items.push({ label: 'Admin Console', path: '/admin/affiliates' }, { label: 'Affiliati & Agenti' });
   } else if (currentPath === '/admin/payouts') {
@@ -415,6 +426,18 @@ export default function App() {
       return (
         <LegalView
           mode="impressum"
+          lang={lang}
+          cookiePrefs={cookiePrefs}
+          onUpdateCookies={handleUpdateCookies}
+          onNavigate={navigate}
+        />
+      );
+    }
+
+    if (currentPath === '/editorial-policy') {
+      return (
+        <LegalView
+          mode="editorial-policy"
           lang={lang}
           cookiePrefs={cookiePrefs}
           onUpdateCookies={handleUpdateCookies}

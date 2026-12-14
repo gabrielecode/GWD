@@ -16,6 +16,7 @@ import {
 import { Language } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { LOCAL_PAGES } from '../data/localPages';
+import { buildWebpSrcSet } from '../utils/imageHelper';
 
 interface HeaderProps {
   currentPath: string;
@@ -192,11 +193,14 @@ export function Header({
           className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer"
         >
           <img
-            src="/logo.jpg"
+            src="/logo.webp"
+            srcSet={buildWebpSrcSet('/logo.webp')}
+            sizes="28px"
             alt=""
             aria-hidden="true"
-            width="28"
-            height="28"
+            width={28}
+            height={28}
+            decoding="async"
             className="h-7 w-7 rounded-lg object-cover shrink-0"
           />
           <span className="font-display text-lg font-bold tracking-tight text-[#141210] dark:text-[#FAFAF9]">
@@ -259,60 +263,58 @@ export function Header({
                     </button>
                   </div>
 
-                  <div
-                    role="menu"
-                    className={`absolute left-0 mt-2 w-80 rounded-2xl border border-[#E5E2DC] bg-white p-1.5 shadow-xl dark:border-[#292524] dark:bg-[#1C1917] z-50 transition-all duration-150 ${
-                      servicesMenuOpen
-                        ? 'opacity-100 visible translate-y-0 pointer-events-auto'
-                        : 'opacity-0 invisible -translate-y-1 pointer-events-none'
-                    }`}
-                  >
-                    <a
-                      role="menuitem"
-                      href={getHref('/servizi')}
-                      onClick={(e) => handleLinkClick(e, '/servizi')}
-                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                        currentPath === '/servizi'
-                          ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#2DD4BF]/10 dark:text-[#2DD4BF]'
-                          : 'text-[#141210] hover:bg-[#F8F7F4] dark:text-[#FAFAF9] dark:hover:bg-[#292524]/70'
-                      }`}
+                  {servicesMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute left-0 mt-2 w-80 rounded-2xl border border-[#E5E2DC] bg-white p-1.5 shadow-xl dark:border-[#292524] dark:bg-[#1C1917] z-50"
                     >
-                      <span>{t.nav.services}</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    </a>
-                    <div className="my-1 border-t border-[#E5E2DC] dark:border-[#292524]" />
-                    {LOCAL_PAGES.map((page) => {
-                      const localPath = `/servizi/${page.slug}`;
-                      const subActive = currentPath === localPath || currentPath === `/${page.slug}`;
-                      return (
-                        <a
-                          key={page.slug}
-                          role="menuitem"
-                          href={getHref(localPath)}
-                          onClick={(e) => handleLinkClick(e, localPath)}
-                          className={`flex items-start gap-2.5 rounded-xl px-3 py-2 transition-colors cursor-pointer ${
-                            subActive
-                              ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#2DD4BF]/10 dark:text-[#2DD4BF]'
-                              : 'text-[#141210] hover:bg-[#F8F7F4] dark:text-[#FAFAF9] dark:hover:bg-[#292524]/70'
-                          }`}
-                        >
-                          <MapPin
-                            className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                      <a
+                        role="menuitem"
+                        href={getHref('/servizi')}
+                        onClick={(e) => handleLinkClick(e, '/servizi')}
+                        className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          currentPath === '/servizi'
+                            ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#2DD4BF]/10 dark:text-[#2DD4BF]'
+                            : 'text-[#141210] hover:bg-[#F8F7F4] dark:text-[#FAFAF9] dark:hover:bg-[#292524]/70'
+                        }`}
+                      >
+                        <span>{t.nav.services}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                      <div className="my-1 border-t border-[#E5E2DC] dark:border-[#292524]" />
+                      {LOCAL_PAGES.map((page) => {
+                        const localPath = `/servizi/${page.slug}`;
+                        const subActive = currentPath === localPath || currentPath === `/${page.slug}`;
+                        return (
+                          <a
+                            key={page.slug}
+                            role="menuitem"
+                            href={getHref(localPath)}
+                            onClick={(e) => handleLinkClick(e, localPath)}
+                            className={`flex items-start gap-2.5 rounded-xl px-3 py-2 transition-colors cursor-pointer ${
                               subActive
-                                ? 'text-[#0F766E] dark:text-[#2DD4BF]'
-                                : 'text-[#57534E] dark:text-[#A8A29E]'
+                                ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#2DD4BF]/10 dark:text-[#2DD4BF]'
+                                : 'text-[#141210] hover:bg-[#F8F7F4] dark:text-[#FAFAF9] dark:hover:bg-[#292524]/70'
                             }`}
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-medium leading-snug">
-                              {page.h1}
+                          >
+                            <MapPin
+                              className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                                subActive
+                                  ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                                  : 'text-[#57534E] dark:text-[#A8A29E]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-medium leading-snug">
+                                {page.h1}
+                              </div>
                             </div>
-                          </div>
-                        </a>
-                      );
-                    })}
-                  </div>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             }

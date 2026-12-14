@@ -1408,6 +1408,50 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.kreativalab.ch/chi-siamo" />
   </url>
   <url>
+    <loc>https://www.kreativalab.ch/editorial-policy</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.kreativalab.ch/editorial-policy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.kreativalab.ch/editorial-policy?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.kreativalab.ch/editorial-policy?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.kreativalab.ch/editorial-policy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.kreativalab.ch/editorial-policy" />
+  </url>
+  <url>
+    <loc>https://www.kreativalab.ch/editorial-policy?lang=de</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.kreativalab.ch/editorial-policy?lang=de" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.kreativalab.ch/editorial-policy" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.kreativalab.ch/editorial-policy?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.kreativalab.ch/editorial-policy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.kreativalab.ch/editorial-policy" />
+  </url>
+  <url>
+    <loc>https://www.kreativalab.ch/editorial-policy?lang=fr</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.kreativalab.ch/editorial-policy?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.kreativalab.ch/editorial-policy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.kreativalab.ch/editorial-policy?lang=de" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.kreativalab.ch/editorial-policy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.kreativalab.ch/editorial-policy" />
+  </url>
+  <url>
+    <loc>https://www.kreativalab.ch/editorial-policy?lang=en</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.kreativalab.ch/editorial-policy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.kreativalab.ch/editorial-policy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.kreativalab.ch/editorial-policy?lang=de" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.kreativalab.ch/editorial-policy?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.kreativalab.ch/editorial-policy" />
+  </url>
+  <url>
     <loc>https://www.kreativalab.ch/contatti</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>

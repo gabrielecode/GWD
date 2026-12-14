@@ -49,14 +49,26 @@ export function LocalLandingView({ lang, page, onNavigate, onOpenCal }: LocalLan
             <span>Richiedi Preventivo</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={onOpenCal || (() => window.open('https://cal.com', '_blank'))}
-            className="inline-flex items-center gap-2 rounded-full border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] dark:text-[#FAFAF9] px-6 py-3 text-sm font-semibold hover:border-[#0F766E] dark:hover:border-[#2DD4BF] transition-colors cursor-pointer"
-          >
-            <Calendar className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
-            <span>Prenota Call (Cal.com)</span>
-          </button>
+          {onOpenCal ? (
+            <button
+              type="button"
+              onClick={onOpenCal}
+              className="inline-flex items-center gap-2 rounded-full border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] dark:text-[#FAFAF9] px-6 py-3 text-sm font-semibold hover:border-[#0F766E] dark:hover:border-[#2DD4BF] transition-colors cursor-pointer"
+            >
+              <Calendar className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+              <span>Prenota Call (Cal.com)</span>
+            </button>
+          ) : (
+            <a
+              href="https://cal.com/kreativalab/call-20-minuti"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] dark:text-[#FAFAF9] px-6 py-3 text-sm font-semibold hover:border-[#0F766E] dark:hover:border-[#2DD4BF] transition-colors"
+            >
+              <Calendar className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+              <span>Prenota Call (Cal.com)</span>
+            </a>
+          )}
         </div>
       </header>
 
@@ -143,22 +155,31 @@ export function LocalLandingView({ lang, page, onNavigate, onOpenCal }: LocalLan
             Link Correlati
           </h3>
           <ul className="flex flex-wrap gap-3">
-            {page.related.map((relUrl: string, rIdx: number) => (
-              <li key={rIdx}>
-                <a
-                  href={relUrl}
-                  onClick={(e) => {
-                    if (relUrl.startsWith('/')) {
-                      e.preventDefault();
-                      onNavigate(relUrl);
-                    }
-                  }}
-                  className="text-xs font-mono text-[#0F766E] dark:text-[#2DD4BF] hover:underline underline-offset-4"
-                >
-                  {relUrl} ↗
-                </a>
-              </li>
-            ))}
+            {page.related.map((relUrl: string, rIdx: number) => {
+              const readableLabel =
+                relUrl === '/'
+                  ? t.seoUi.homeLabel
+                  : relUrl
+                      .replace(/^\/servizi\//, '')
+                      .replace(/^\//, '')
+                      .replace(/-/g, ' ');
+              return (
+                <li key={rIdx}>
+                  <a
+                    href={relUrl}
+                    onClick={(e) => {
+                      if (relUrl.startsWith('/')) {
+                        e.preventDefault();
+                        onNavigate(relUrl);
+                      }
+                    }}
+                    className="text-xs font-mono capitalize text-[#0F766E] dark:text-[#2DD4BF] hover:underline underline-offset-4"
+                  >
+                    {readableLabel} ↗
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

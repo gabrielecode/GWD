@@ -8,6 +8,7 @@ import { DevicePreview } from '../components/DevicePreview';
 import { ProjectCard } from '../components/ProjectCard';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ProductRoadmap } from '../components/ProductRoadmap';
+import { SocialShareButtons } from '../components/SocialShareButtons';
 
 interface ProductDetailViewProps {
   project: ProjectItem;
@@ -79,6 +80,7 @@ export function ProductDetailView({
               className="inline-flex items-center gap-2 rounded-full bg-[#2DD4BF] px-6 py-3 text-sm font-semibold text-[#0C0A09] hover:opacity-90 transition-opacity min-h-[44px]"
             >
               <span>{t.productDetail.openPlatform}</span>
+              <span className="sr-only"> — {project.name}</span>
             </a>
             <button
               type="button"
@@ -88,6 +90,12 @@ export function ProductDetailView({
               <span>{t.productDetail.nextActionCta}</span>
             </button>
           </div>
+
+          <SocialShareButtons
+            lang={lang}
+            title={`${project.name} — kreativalab`}
+            className="pt-2"
+          />
         </div>
 
         {/* Verified Metrics Column */}
@@ -241,6 +249,7 @@ export function ProductDetailView({
             className="inline-flex items-center gap-2 rounded-full bg-[#2DD4BF] px-5 py-3 text-sm font-semibold text-[#0C0A09] hover:opacity-90 min-h-[44px]"
           >
             <span>{t.productDetail.openPlatform}</span>
+            <span className="sr-only"> — {project.name}</span>
           </a>
           <button
             type="button"

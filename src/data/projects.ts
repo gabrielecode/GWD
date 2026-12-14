@@ -11,7 +11,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'live-saas',
     featured: true,
     activeUsersCount: 1420,
-    previewImage: '/assets/aistudio/Screenshot__1490__50979606.png',
+    previewImage: '/assets/aistudio/Screenshot__1490__50979606.webp',
     category: {
       it: 'Prodotto SaaS',
       de: 'SaaS-Produkt',
@@ -177,7 +177,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'live-saas',
     featured: true,
     activeUsersCount: 2150,
-    previewImage: '/assets/aistudio/Screenshot__1524__3e66cc2a.png',
+    previewImage: '/assets/aistudio/Screenshot__1524__3e66cc2a.webp',
     category: {
       it: 'Prodotto SaaS',
       de: 'SaaS-Produkt',
@@ -343,7 +343,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'live-saas',
     featured: true,
     activeUsersCount: 380,
-    previewImage: '/assets/aistudio/Screenshot__1526__223046cd.png',
+    previewImage: '/assets/aistudio/Screenshot__1526__223046cd.webp',
     category: {
       it: 'Prodotto SaaS',
       de: 'SaaS-Produkt',
@@ -509,7 +509,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'ai-division',
     featured: false,
     activeUsersCount: 640,
-    previewImage: '/assets/aistudio/Screenshot__1527__672a07a6.png',
+    previewImage: '/assets/aistudio/Screenshot__1527__672a07a6.webp',
     category: {
       it: 'Prodotto SaaS · AI',
       de: 'SaaS-Produkt · KI',
@@ -675,7 +675,7 @@ export const PROJECTS: ProjectItem[] = [
     status: 'live-saas',
     featured: false,
     activeUsersCount: 1890,
-    previewImage: '/assets/aistudio/Screenshot__1525__148619a3.png',
+    previewImage: '/assets/aistudio/Screenshot__1525__148619a3.webp',
     category: {
       it: 'Prodotto SaaS',
       de: 'SaaS-Produkt',
@@ -1009,7 +1009,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: true,
-    previewImage: '/assets/aistudio/Screenshot__1529__3c894253.png',
+    previewImage: '/assets/aistudio/Screenshot__1529__3c894253.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -1174,7 +1174,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1528__38aba46b.png',
+    previewImage: '/assets/aistudio/Screenshot__1528__38aba46b.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -1339,7 +1339,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: true,
-    previewImage: '/assets/aistudio/Screenshot__1530__43f513fb.png',
+    previewImage: '/assets/aistudio/Screenshot__1530__43f513fb.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -1668,7 +1668,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'ai-division',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1531__56fad9a4.png',
+    previewImage: '/assets/aistudio/Screenshot__1531__56fad9a4.webp',
     category: {
       it: 'Caso Studio · Divisione AI',
       de: 'Fallstudie · KI-Division',
@@ -1833,7 +1833,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1532__7cf8c053.png',
+    previewImage: '/assets/aistudio/Screenshot__1532__7cf8c053.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -1998,7 +1998,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1533__57043f23.png',
+    previewImage: '/assets/aistudio/Screenshot__1533__57043f23.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -2163,7 +2163,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1534__bd634861.png',
+    previewImage: '/assets/aistudio/Screenshot__1534__bd634861.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -2328,7 +2328,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'client-work',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1535__1ccc3618.png',
+    previewImage: '/assets/aistudio/Screenshot__1535__1ccc3618.webp',
     category: {
       it: 'Caso Studio Agenzia',
       de: 'Agentur-Fallstudie',
@@ -2493,7 +2493,7 @@ export const PROJECTS: ProjectItem[] = [
     engine: 'agency',
     status: 'ai-division',
     featured: false,
-    previewImage: '/assets/aistudio/Screenshot__1536__026fd70c.png',
+    previewImage: '/assets/aistudio/Screenshot__1536__026fd70c.webp',
     category: {
       it: 'Caso Studio · Divisione AI',
       de: 'Fallstudie · KI-Division',

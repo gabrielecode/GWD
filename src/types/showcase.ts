@@ -135,7 +135,7 @@ export interface CookiePreferences {
   decided: boolean;
 }
 
-export type LegalMode = 'privacy' | 'cookie' | 'impressum';
+export type LegalMode = 'privacy' | 'cookie' | 'impressum' | 'editorial-policy';
 
 export interface SitiTicinoAppItem {
   id: string;

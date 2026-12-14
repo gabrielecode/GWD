@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Code2 } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Code2 } from 'lucide-react';
 import { Language, SitiTicinoAppItem } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { SITITICINO_APPS } from '../data/sitiTicinoApps';
@@ -7,6 +7,22 @@ import { BrowserFrame } from './BrowserFrame';
 
 interface SitiTicinoAppsSectionProps {
   lang: Language;
+}
+
+type AppCategoryFilter = 'all' | 'saas-ai' | 'webapp-pwa';
+
+const PAGE_SIZE = 3;
+
+function getAppFilterBucket(app: SitiTicinoAppItem): Exclude<AppCategoryFilter, 'all'> {
+  if (
+    app.id === 'pratiko' ||
+    app.id === 'swissleadfinder' ||
+    app.badgeText.toLowerCase().includes('ai') ||
+    app.category.en.toLowerCase().includes('ai')
+  ) {
+    return 'saas-ai';
+  }
+  return 'webapp-pwa';
 }
 
 function AppMiniatureSiteFallback({ app }: { app: SitiTicinoAppItem }) {
@@ -176,14 +192,37 @@ function AppMiniatureSiteFallback({ app }: { app: SitiTicinoAppItem }) {
 
 export function SitiTicinoAppsSection({ lang }: SitiTicinoAppsSectionProps) {
   const t = TRANSLATIONS[lang];
+  const [categoryFilter, setCategoryFilter] = useState<AppCategoryFilter>('all');
+  const [page, setPage] = useState(1);
+  const [showAll, setShowAll] = useState(false);
+
+  const filteredApps = useMemo(() => {
+    if (categoryFilter === 'all') return SITITICINO_APPS;
+    return SITITICINO_APPS.filter((app) => getAppFilterBucket(app) === categoryFilter);
+  }, [categoryFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredApps.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+
+  const visibleApps = useMemo(() => {
+    if (showAll) return filteredApps;
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredApps.slice(start, start + PAGE_SIZE);
+  }, [filteredApps, safePage, showAll]);
+
+  const handleCategoryChange = (next: AppCategoryFilter) => {
+    setCategoryFilter(next);
+    setPage(1);
+    setShowAll(false);
+  };
 
   return (
     <section
       id="progetti-app-sititicino"
-      className="space-y-8 pt-4"
+      className="space-y-7 pt-4"
       aria-labelledby="sititicino-apps-heading"
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="max-w-2xl space-y-2">
           <p className="text-xs font-medium uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
             {t.serviceDetail.appsSectionTag}
@@ -199,16 +238,101 @@ export function SitiTicinoAppsSection({ lang }: SitiTicinoAppsSectionProps) {
           </p>
         </div>
 
-        <span className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums shrink-0">
-          {SITITICINO_APPS.length} App · sititicino.ch
-        </span>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div
+            className="inline-flex items-center rounded-full border border-[#E5E2DC] bg-white dark:border-[#292524] dark:bg-[#1C1917] p-1"
+            role="tablist"
+            aria-label={t.serviceDetail.appsSectionTitle}
+          >
+            {(
+              [
+                { key: 'all', label: t.pagination.allCategories },
+                { key: 'saas-ai', label: 'SaaS & AI' },
+                { key: 'webapp-pwa', label: 'WebApp & PWA' },
+              ] as const
+            ).map((tab) => {
+              const active = categoryFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleCategoryChange(tab.key)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer min-h-[34px] ${
+                    active
+                      ? 'bg-[#2DD4BF] text-[#0C0A09] font-semibold'
+                      : 'text-[#57534E] hover:text-[#141210] dark:text-[#A8A29E] dark:hover:text-[#FAFAF9]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+            {filteredApps.length} App · sititicino.ch
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {SITITICINO_APPS.map((app) => (
+        {visibleApps.map((app) => (
           <SitiTicinoAppCard key={app.id} app={app} lang={lang} />
         ))}
       </div>
+
+      {filteredApps.length > PAGE_SIZE && (
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#E5E2DC] dark:border-[#292524]">
+          <span className="font-mono text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+            {t.pagination.showing} {visibleApps.length} {t.pagination.of} {filteredApps.length}
+          </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!showAll && totalPages > 1 && (
+              <div className="inline-flex items-center gap-1 rounded-full border border-[#E5E2DC] bg-white dark:border-[#292524] dark:bg-[#1C1917] p-1">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label={t.pagination.prev}
+                  className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#141210] hover:bg-[#F3F1EC] disabled:opacity-40 dark:text-[#FAFAF9] dark:hover:bg-[#292524] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t.pagination.prev}</span>
+                </button>
+                <span className="px-2 font-mono text-xs tabular-nums text-[#57534E] dark:text-[#A8A29E]">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label={t.pagination.next}
+                  className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#141210] hover:bg-[#F3F1EC] disabled:opacity-40 dark:text-[#FAFAF9] dark:hover:bg-[#292524] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  <span className="hidden sm:inline">{t.pagination.next}</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowAll((prev) => !prev);
+                setPage(1);
+              }}
+              className="inline-flex items-center rounded-full border border-[#E5E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#141210] hover:border-[#0F766E] dark:border-[#292524] dark:bg-[#1C1917] dark:text-[#FAFAF9] dark:hover:border-[#2DD4BF] transition-colors cursor-pointer whitespace-nowrap min-h-[38px]"
+            >
+              {showAll
+                ? t.pagination.showPaged
+                : `${t.pagination.showAll} (${filteredApps.length})`}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -251,7 +375,6 @@ function SitiTicinoAppCard({
   return (
     <article className="group rounded-2xl border border-[#E5E2DC] bg-white dark:border-[#292524] dark:bg-[#1C1917] p-5 flex flex-col justify-between transition-all duration-300 ease-out hover:border-[#0F766E]/50 dark:hover:border-[#2DD4BF]/50 hover:-translate-y-1 hover:shadow-[0_18px_36px_-16px_rgba(20,18,16,0.16)] dark:hover:shadow-[0_20px_44px_-16px_rgba(0,0,0,0.75)]">
       <div>
-        {/* Unified Responsive BrowserFrame Wrapping Live App Link */}
         <BrowserFrame
           url={app.url}
           domainLabel={app.domainLabel}
@@ -299,7 +422,7 @@ function SitiTicinoAppCard({
           ))}
         </div>
 
-        {/* Mobile Tap-to-Expand Technical Tags & Tech Stack */}
+        {/* Mobile Tap-to-Expand Technical Tags & Tech Stack (Mounted only when open) */}
         <div className="md:hidden mb-4">
           <button
             type="button"
@@ -334,55 +457,49 @@ function SitiTicinoAppCard({
             />
           </button>
 
-          <div
-            id={stackPanelId}
-            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-              isMobileStackOpen
-                ? 'grid-rows-[1fr] opacity-100 mt-2'
-                : 'grid-rows-[0fr] opacity-0'
-            }`}
-          >
-            <div className="overflow-hidden">
-              <div className="rounded-xl border border-[#E5E2DC] bg-[#F3F1EC] dark:border-[#292524] dark:bg-[#0C0A09] p-3 space-y-3">
-                <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
-                    {t.filterSection.techStackHeading}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {app.techStack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] px-2 py-1 font-mono text-[11px] dark:text-[#FAFAF9]"
-                      >
-                        <span
-                          className="h-1.5 w-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: accentTextVar }}
-                          aria-hidden="true"
-                        />
-                        <span>{tech}</span>
-                      </span>
-                    ))}
-                  </div>
+          {isMobileStackOpen && (
+            <div
+              id={stackPanelId}
+              className="mt-2 rounded-xl border border-[#E5E2DC] bg-[#F3F1EC] dark:border-[#292524] dark:bg-[#0C0A09] p-3 space-y-3"
+            >
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
+                  {t.filterSection.techStackHeading}
                 </div>
-
-                <div className="pt-2 border-t border-[#E5E2DC] dark:border-[#292524]/80">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
-                    {t.filterSection.technicalTagsHeading}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {technicalTags.map((tag) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {app.techStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white text-[#141210] dark:border-[#292524] dark:bg-[#1C1917] px-2 py-1 font-mono text-[11px] dark:text-[#FAFAF9]"
+                    >
                       <span
-                        key={tag}
-                        className="inline-flex items-center rounded-md border border-[#E5E2DC] bg-white text-[#57534E] dark:border-[#292524] dark:bg-[#141210] px-2 py-1 text-[11px] dark:text-[#A8A29E]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                        className="h-1.5 w-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: accentTextVar }}
+                        aria-hidden="true"
+                      />
+                      <span>{tech}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[#E5E2DC] dark:border-[#292524]/80">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#A8A29E] mb-1.5">
+                  {t.filterSection.technicalTagsHeading}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {technicalTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center rounded-md border border-[#E5E2DC] bg-white text-[#57534E] dark:border-[#292524] dark:bg-[#141210] px-2 py-1 text-[11px] dark:text-[#A8A29E]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -398,6 +515,7 @@ function SitiTicinoAppCard({
           style={{ backgroundColor: app.accentHex }}
         >
           <span>{app.buttonText[lang]}</span>
+          <span className="sr-only"> — {app.name}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>

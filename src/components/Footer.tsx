@@ -5,6 +5,7 @@ import { TRANSLATIONS } from '../data/translations';
 import { BUSINESS_INFO } from '../data/business';
 import { TICINO_CITIES } from '../data/services';
 import { LOCAL_PAGES } from '../data/localPages';
+import { buildWebpSrcSet } from '../utils/imageHelper';
 
 interface FooterProps {
   lang: Language;
@@ -54,11 +55,15 @@ export function Footer({
               className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#141210] dark:text-[#FAFAF9] cursor-pointer"
             >
               <img
-                src="/logo.jpg"
+                src="/logo.webp"
+                srcSet={buildWebpSrcSet('/logo.webp')}
+                sizes="28px"
                 alt=""
                 aria-hidden="true"
-                width="28"
-                height="28"
+                width={28}
+                height={28}
+                loading="lazy"
+                decoding="async"
                 className="h-7 w-7 rounded-lg object-cover shrink-0"
               />
               <span>{BUSINESS_INFO.brandName}</span>
@@ -193,6 +198,15 @@ export function Footer({
                   </a>
                 </li>
                 <li>
+                  <a
+                    href={getHref('/editorial-policy')}
+                    onClick={(e) => handleLinkClick(e, '/editorial-policy')}
+                    className="hover:text-[#141210] dark:hover:text-[#FAFAF9] transition-colors cursor-pointer"
+                  >
+                    {t.footer.editorialPolicyLink}
+                  </a>
+                </li>
+                <li>
                   <button
                     type="button"
                     onClick={onOpenCookieSettings}
@@ -212,7 +226,7 @@ export function Footer({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 hover:text-[#141210] dark:hover:text-[#FAFAF9] transition-colors"
                 >
-                  <span>LinkedIn</span>
+                  <span>Kreativalab su LinkedIn</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
                 <a
@@ -221,7 +235,7 @@ export function Footer({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 hover:text-[#141210] dark:hover:text-[#FAFAF9] transition-colors"
                 >
-                  <span>SitiTicino.ch</span>
+                  <span>Agenzia SitiTicino.ch</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
               </div>
