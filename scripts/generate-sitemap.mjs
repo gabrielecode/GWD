@@ -42,9 +42,20 @@ function extractServicesAndCities() {
   return { serviceSlugs, citySlugs };
 }
 
+function extractLocalPages() {
+  try {
+    const source = fs.readFileSync(path.join(ROOT_DIR, 'src/data/localPages.ts'), 'utf8');
+    const matches = [...source.matchAll(/slug:\s*'([^']+)'/g)];
+    return matches.map((m) => m[1]);
+  } catch {
+    return [];
+  }
+}
+
 function generateSitemap() {
   const projects = extractProjects();
   const { serviceSlugs, citySlugs } = extractServicesAndCities();
+  const localPageSlugs = extractLocalPages();
 
   const routes = [
     { path: '/', changefreq: 'weekly', priority: '1.0' },
@@ -67,25 +78,34 @@ function generateSitemap() {
       changefreq: 'monthly',
       priority: '0.85',
     })),
+    ...localPageSlugs.map((slug) => ({
+      path: `/${slug}`,
+      changefreq: 'monthly',
+      priority: '0.85',
+      onlyIt: true,
+    })),
     { path: '/chi-siamo', changefreq: 'monthly', priority: '0.7' },
     { path: '/contatti', changefreq: 'monthly', priority: '0.8' },
   ];
 
   const urlBlocks = routes.flatMap((route) => {
-    return LANGS.map((currentLang) => {
+    const langsToUse = route.onlyIt ? ['it'] : LANGS;
+    return langsToUse.map((currentLang) => {
       const loc = escapeXml(buildLangUrl(route.path, currentLang));
-      const alternates = [
-        `    <xhtml:link rel="alternate" hreflang="${currentLang}" href="${loc}" />`,
-        ...LANGS.filter((lang) => lang !== currentLang).map(
-          (lang) =>
-            `    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(
-              buildLangUrl(route.path, lang)
-            )}" />`
-        ),
-        `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
-          buildLangUrl(route.path, 'it')
-        )}" />`,
-      ].join('\n');
+      const alternates = route.onlyIt
+        ? `    <xhtml:link rel="alternate" hreflang="it" href="${loc}" />`
+        : [
+            `    <xhtml:link rel="alternate" hreflang="${currentLang}" href="${loc}" />`,
+            ...LANGS.filter((lang) => lang !== currentLang).map(
+              (lang) =>
+                `    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(
+                  buildLangUrl(route.path, lang)
+                )}" />`
+            ),
+            `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
+              buildLangUrl(route.path, 'it')
+            )}" />`,
+          ].join('\n');
 
       return [
         '  <url>',

@@ -21,6 +21,8 @@ import { WorkDetailView } from './views/WorkDetailView';
 import { ServicesView } from './views/ServicesView';
 import { AboutView } from './views/AboutView';
 import { ContactView } from './views/ContactView';
+import { LOCAL_PAGES } from './data/localPages';
+import { LocalLandingView } from './views/LocalLandingView';
 
 const LegalView = lazy(() => import('./views/LegalView').then((m) => ({ default: m.LegalView })));
 const AdminAffiliatesView = lazy(() => import('./views/AdminAffiliatesView').then((m) => ({ default: m.AdminAffiliatesView })));
@@ -110,6 +112,17 @@ function getBreadcrumbItems(currentPath: string, lang: Language): BreadcrumbItem
   }
 
   const items: BreadcrumbItem[] = [{ label: homeLabel, path: '/' }];
+
+  const localPage = LOCAL_PAGES.find(
+    (p) => currentPath === `/${p.slug}` || currentPath === p.slug
+  );
+  if (localPage) {
+    items.push(
+      { label: lang === 'de' ? 'Leistungen' : lang === 'fr' ? 'Services' : lang === 'en' ? 'Services' : 'Servizi', path: '/servizi' },
+      { label: localPage.h1 }
+    );
+    return items;
+  }
 
   if (currentPath === '/prodotti') {
     items.push({ label: lang === 'de' ? 'Produkte' : lang === 'fr' ? 'Produits' : lang === 'en' ? 'Products' : 'Prodotti' });
@@ -331,6 +344,13 @@ export default function App() {
         );
       }
       return <WorksHubView lang={lang} onNavigate={navigate} />;
+    }
+
+    const localPage = LOCAL_PAGES.find(
+      (p) => currentPath === `/${p.slug}` || currentPath === p.slug
+    );
+    if (localPage) {
+      return <LocalLandingView lang={lang} page={localPage} onNavigate={navigate} />;
     }
 
     if (currentPath === '/servizi') {

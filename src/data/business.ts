@@ -9,12 +9,12 @@ export const BUSINESS_INFO = {
   defaultSiteUrl: 'https://www.kreativalab.ch',
   email: 'contatto@kreativalab.ch',
   privacyEmail: 'contatto@kreativalab.ch',
-  phoneDisplay: '',
-  phoneHref: '',
-  whatsappNumber: '',
+  phones: [
+    { name: 'Gabriele', display: '078 934 07 02', e164: '+41789340702' },
+    { name: 'Luigi', display: '076 441 13 59', e164: '+41764411359' },
+  ],
+  gbpUrl: '[LINK_GBP]',
   address: {
-    street: '',
-    postalCode: '',
     locality: 'Lugano',
     region: 'TI',
     regionName: 'Canton Ticino',

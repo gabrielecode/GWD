@@ -1,6 +1,7 @@
 import { BUSINESS_INFO } from '../data/business';
 import { getAgencyProjects, getProjectBySlug, getSaasProjects } from '../data/projects';
 import { SERVICES, TICINO_CITIES } from '../data/services';
+import { LOCAL_PAGES } from '../data/localPages';
 import { TRANSLATIONS } from '../data/translations';
 import { Language, ProjectItem, ServiceItem, TicinoCitySlug } from '../types/showcase';
 
@@ -82,14 +83,31 @@ export function buildCanonicalRouteUrl(
 }
 
 function buildOrganizationSchema(origin: string): Record<string, unknown> {
-  return {
+  const hasGbpUrl =
+    typeof BUSINESS_INFO.gbpUrl === 'string' &&
+    BUSINESS_INFO.gbpUrl.trim().length > 0 &&
+    BUSINESS_INFO.gbpUrl !== '[LINK_GBP]';
+
+  const sameAs = hasGbpUrl
+    ? [...BUSINESS_INFO.sameAs, BUSINESS_INFO.gbpUrl]
+    : BUSINESS_INFO.sameAs;
+
+  const node: Record<string, unknown> = {
     '@type': 'Organization',
     '@id': `${origin}/#organization`,
     name: BUSINESS_INFO.combinedBrand,
     legalName: BUSINESS_INFO.brandName,
     url: origin,
-    logo: '/logo.jpg',
-    sameAs: BUSINESS_INFO.sameAs,
+    logo: `${origin}/logo.jpg`,
+    sameAs,
+    contactPoint: BUSINESS_INFO.phones.map((p) => ({
+      '@type': 'ContactPoint',
+      telephone: p.e164,
+      contactType: 'customer service',
+      name: p.name,
+      areaServed: 'CH',
+      availableLanguage: ['Italian', 'German', 'French', 'English'],
+    })),
     address: {
       '@type': 'PostalAddress',
       addressLocality: BUSINESS_INFO.address.locality,
@@ -97,6 +115,12 @@ function buildOrganizationSchema(origin: string): Record<string, unknown> {
       addressCountry: BUSINESS_INFO.address.countryCode,
     },
   };
+
+  if (hasGbpUrl) {
+    node.hasMap = BUSINESS_INFO.gbpUrl;
+  }
+
+  return node;
 }
 
 function buildLocalBusinessSchema(
@@ -106,7 +130,16 @@ function buildLocalBusinessSchema(
   const activeCity =
     TICINO_CITIES.find((c) => c.slug === cityFocus) || TICINO_CITIES[0];
 
-  return {
+  const hasGbpUrl =
+    typeof BUSINESS_INFO.gbpUrl === 'string' &&
+    BUSINESS_INFO.gbpUrl.trim().length > 0 &&
+    BUSINESS_INFO.gbpUrl !== '[LINK_GBP]';
+
+  const sameAs = hasGbpUrl
+    ? [...BUSINESS_INFO.sameAs, BUSINESS_INFO.gbpUrl]
+    : BUSINESS_INFO.sameAs;
+
+  const node: Record<string, unknown> = {
     '@type': 'ProfessionalService',
     '@id': `${origin}/#localbusiness`,
     name: BUSINESS_INFO.combinedBrand,
@@ -119,11 +152,6 @@ function buildLocalBusinessSchema(
       addressLocality: BUSINESS_INFO.address.locality,
       addressRegion: BUSINESS_INFO.address.region,
       addressCountry: BUSINESS_INFO.address.countryCode,
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: BUSINESS_INFO.geo.latitude,
-      longitude: BUSINESS_INFO.geo.longitude,
     },
     openingHoursSpecification: [
       {
@@ -142,8 +170,22 @@ function buildLocalBusinessSchema(
     ],
     knowsLanguage: ['it', 'de', 'fr', 'en'],
     description: activeCity.description.it,
-    sameAs: BUSINESS_INFO.sameAs,
+    sameAs,
+    contactPoint: BUSINESS_INFO.phones.map((p) => ({
+      '@type': 'ContactPoint',
+      telephone: p.e164,
+      contactType: 'customer service',
+      name: p.name,
+      areaServed: 'CH',
+      availableLanguage: ['Italian', 'German', 'French', 'English'],
+    })),
   };
+
+  if (hasGbpUrl) {
+    node.hasMap = BUSINESS_INFO.gbpUrl;
+  }
+
+  return node;
 }
 
 function buildBreadcrumbSchema(
@@ -367,7 +409,7 @@ export function resolveSeoMetadata(params: {
   // 2. Products Hub (/prodotti)
   if (path === '/prodotti' || path.startsWith('/prodotti/')) {
     const titleByLang: Record<Language, string> = {
-      it: 'Prodotti SaaS B2B Svizzera · kreativalab',
+      it: 'Prodotti SaaS B2B Svizzera | Kreativalab',
       de: 'Schweizer B2B SaaS-Produkte · kreativalab',
       fr: 'Produits SaaS B2B Suisse · kreativalab',
       en: 'Swiss B2B SaaS Products · kreativalab',
@@ -462,7 +504,7 @@ export function resolveSeoMetadata(params: {
   // 4. Works Hub (/lavori)
   if (path === '/lavori' || path.startsWith('/lavori/')) {
     const titleByLang: Record<Language, string> = {
-      it: 'Casi Studio & Lavori Web Ticino · kreativalab',
+      it: 'Casi Studio & Lavori Web Ticino | Kreativalab',
       de: 'Fallstudien & Webprojekte Tessin · kreativalab',
       fr: 'Études de Cas & Projets Tessin · kreativalab',
       en: 'Case Studies & Client Works Ticino · kreativalab',
@@ -511,6 +553,61 @@ export function resolveSeoMetadata(params: {
     };
   }
 
+  const localPage = LOCAL_PAGES.find((p) => path === `/${p.slug}` || path === p.slug);
+  if (localPage) {
+    const serviceNode: Record<string, unknown> = {
+      '@type': 'Service',
+      '@id': `${canonicalUrl}#service`,
+      name: localPage.h1,
+      serviceType: localPage.service,
+      description: localPage.description,
+      provider: { '@id': `${origin}/#localbusiness` },
+      areaServed: { '@type': 'City', name: localPage.city },
+      url: canonicalUrl,
+    };
+
+    const faqSchema = localPage.faqs && localPage.faqs.length > 0 ? {
+      '@type': 'FAQPage',
+      mainEntity: localPage.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.a,
+        },
+      })),
+    } : null;
+
+    const graphNodes: Record<string, unknown>[] = [
+      orgNode,
+      localBizNode,
+      serviceNode,
+      buildBreadcrumbSchema(origin, [
+        { name: t.seoUi.homeLabel, url: buildCanonicalRouteUrl(origin, '/', lang) },
+        { name: t.nav.services, url: buildCanonicalRouteUrl(origin, '/servizi', lang) },
+        { name: localPage.h1, url: canonicalUrl },
+      ]),
+    ];
+    if (faqSchema) graphNodes.push(faqSchema);
+
+    return {
+      title: clampText(`${localPage.title} | Kreativalab`, 60),
+      description: clampText(localPage.description, 155),
+      canonicalUrl,
+      ogType: 'website',
+      ogLocale,
+      ogLocaleAlternates,
+      ogImage,
+      ogImageAlt,
+      robots: 'index, follow',
+      hreflangs,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': graphNodes,
+      },
+    };
+  }
+
   // 5. Services (/servizi and /servizi/:slug or /servizi/:citySlug)
   if (isServiceRoute) {
     const slug = path === '/servizi' ? '' : path.replace('/servizi/', '');
@@ -525,7 +622,7 @@ export function resolveSeoMetadata(params: {
 
     if (path === '/servizi' && !hasExplicitCity) {
       const titles: Record<Language, string> = {
-        it: 'Siti Web, SEO Locale & Agenti AI Ticino · kreativalab',
+        it: 'Siti Web, SEO Locale & Agenti AI Ticino | Kreativalab',
         de: 'Websites, Lokale SEO & KI-Agenten Tessin · kreativalab',
         fr: 'Sites Web, SEO Local & Agents IA Tessin · kreativalab',
         en: 'Web Design, Local SEO & AI Agents Ticino · kreativalab',
@@ -540,7 +637,7 @@ export function resolveSeoMetadata(params: {
       pageDescription = descs[lang];
     } else if (cityFromPath || hasExplicitCity) {
       const titles: Record<Language, string> = {
-        it: `${selectedService.shortTitle.it} ${cityProfile.name} · kreativalab`,
+        it: `${selectedService.shortTitle.it} ${cityProfile.name} | Kreativalab`,
         de: `${selectedService.shortTitle.de} ${cityProfile.name} · kreativalab`,
         fr: `${selectedService.shortTitle.fr} ${cityProfile.name} · kreativalab`,
         en: `${selectedService.shortTitle.en} ${cityProfile.name} · kreativalab`,
@@ -549,7 +646,7 @@ export function resolveSeoMetadata(params: {
       pageDescription = `${cityProfile.name} (${cityProfile.regionLabel[lang]}): ${cityProfile.description[lang]}`;
     } else {
       const titles: Record<Language, string> = {
-        it: `${selectedService.shortTitle.it} Ticino & Lugano · kreativalab`,
+        it: `${selectedService.shortTitle.it} Ticino & Lugano | Kreativalab`,
         de: `${selectedService.shortTitle.de} Tessin & Lugano · kreativalab`,
         fr: `${selectedService.shortTitle.fr} Tessin & Lugano · kreativalab`,
         en: `${selectedService.shortTitle.en} Ticino & Lugano · kreativalab`,
@@ -601,7 +698,7 @@ export function resolveSeoMetadata(params: {
   // 6. About (/chi-siamo)
   if (path === '/chi-siamo') {
     const titleByLang: Record<Language, string> = {
-      it: 'Chi Siamo · kreativalab & SitiTicino Lugano',
+      it: 'Chi Siamo | Kreativalab',
       de: 'Über Uns · kreativalab & SitiTicino Lugano',
       fr: 'À Propos · kreativalab & SitiTicino Lugano',
       en: 'About Us · kreativalab & SitiTicino Lugano',
@@ -640,7 +737,7 @@ export function resolveSeoMetadata(params: {
   // 7. Contact (/contatti)
   if (path === '/contatti') {
     const titleByLang: Record<Language, string> = {
-      it: 'Contatti & Preventivo · kreativalab Lugano',
+      it: 'Contatti & Preventivo | Kreativalab',
       de: 'Kontakt & Offerte · kreativalab Lugano',
       fr: 'Contact & Devis · kreativalab Lugano',
       en: 'Contact & Quote · kreativalab Lugano',
@@ -688,20 +785,20 @@ export function resolveSeoMetadata(params: {
     const isImpressum = path === '/impressum';
     const titleByLang: Record<Language, string> = isPrivacy
       ? {
-          it: 'Informativa Privacy nLPD / GDPR · kreativalab',
+          it: 'Informativa Privacy nLPD / GDPR | Kreativalab',
           de: 'Datenschutz nDSG / DSGVO · kreativalab',
           fr: 'Confidentialité nLPD / RGPD · kreativalab',
           en: 'Privacy Policy Swiss FADP / GDPR · kreativalab',
         }
       : isImpressum
       ? {
-          it: 'Impressum Dati Aziendali LCSI · kreativalab',
+          it: 'Impressum Dati Aziendali LCSI | Kreativalab',
           de: 'Impressum & Angaben UWG · kreativalab',
           fr: 'Impressum & Mentions LCD · kreativalab',
           en: 'Impressum Corporate Notice · kreativalab',
         }
       : {
-          it: 'Preferenze Cookie nLPD / GDPR · kreativalab',
+          it: 'Preferenze Cookie nLPD / GDPR | Kreativalab',
           de: 'Cookie-Einstellungen nDSG · kreativalab',
           fr: 'Préférences Cookies nLPD · kreativalab',
           en: 'Cookie Preferences FADP / GDPR · kreativalab',
@@ -756,8 +853,8 @@ export function resolveSeoMetadata(params: {
     const isPayouts = path === '/admin/payouts';
     return {
       title: isPayouts
-        ? 'Admin Payouts & Provvigioni · kreativalab'
-        : 'Admin Agenti & Candidature · kreativalab',
+        ? 'Admin Payouts & Provvigioni | Kreativalab'
+        : 'Admin Agenti & Candidature | Kreativalab',
       description: 'Console amministrativa interna per gestione agenti commerciali CO 418a e liquidazioni CHF.',
       canonicalUrl,
       ogType: 'website',
@@ -776,7 +873,7 @@ export function resolveSeoMetadata(params: {
 
   if (path === '/affiliate') {
     return {
-      title: 'Portale Agenti & Partner CO 418a · kreativalab',
+      title: 'Portale Agenti & Partner CO 418a | Kreativalab',
       description:
         'Area riservata agenti commerciali e candidature partner Kreativalab in Svizzera: lead 90gg first-touch, vendite CHF e estratti provvigioni.',
       canonicalUrl,

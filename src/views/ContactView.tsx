@@ -1,4 +1,4 @@
-import { Clock, MapPin } from 'lucide-react';
+import { Clock, MapPin, Phone } from 'lucide-react';
 import { Language } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { BUSINESS_INFO } from '../data/business';
@@ -25,7 +25,7 @@ export function ContactView({ lang, onNavigate }: ContactViewProps) {
 
       <header className="max-w-3xl space-y-4">
         <p className="text-sm font-medium text-[#0F766E] dark:text-[#2DD4BF]">
-          {BUSINESS_INFO.brandName} · {BUSINESS_INFO.address.locality}
+          {BUSINESS_INFO.brandName} · Lugano, Ticino
         </p>
         <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#141210] dark:text-[#FAFAF9]">
           {t.contactPage.title}
@@ -49,8 +49,27 @@ export function ContactView({ lang, onNavigate }: ContactViewProps) {
                 <div>
                   <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">{t.contactPage.addressLabel}</div>
                   <address className="not-italic text-[#141210] dark:text-[#FAFAF9]">
-                    {BUSINESS_INFO.brandName} · {BUSINESS_INFO.address.locality}
+                    Lugano, Ticino
                   </address>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Phone className="h-4 w-4 text-[#57534E] dark:text-[#A8A29E] mt-1 shrink-0" aria-hidden="true" />
+                <div>
+                  <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">Telefono</div>
+                  <div className="space-y-0.5 text-[#141210] dark:text-[#FAFAF9]">
+                    {BUSINESS_INFO.phones.map((p) => (
+                      <div key={p.e164}>
+                        <a
+                          href={`tel:${p.e164}`}
+                          className="hover:underline text-[#0F766E] dark:text-[#2DD4BF]"
+                        >
+                          {p.name}: {p.display}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 

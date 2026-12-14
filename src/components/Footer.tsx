@@ -65,8 +65,20 @@ export function Footer({
             <p className="text-sm leading-relaxed text-[#57534E] dark:text-[#A8A29E] max-w-md">
               {t.footer.tagline}
             </p>
-            <address className="not-italic pt-2 text-xs font-mono text-[#57534E] dark:text-[#A8A29E]">
-              <p>{BUSINESS_INFO.address.locality}</p>
+            <address className="not-italic pt-2 text-xs font-mono text-[#57534E] dark:text-[#A8A29E] space-y-1.5">
+              <p>Lugano, Ticino</p>
+              <div className="space-y-0.5">
+                {BUSINESS_INFO.phones.map((p) => (
+                  <div key={p.e164}>
+                    <a
+                      href={`tel:${p.e164}`}
+                      className="hover:text-[#141210] dark:hover:text-[#FAFAF9] transition-colors"
+                    >
+                      {p.name}: {p.display}
+                    </a>
+                  </div>
+                ))}
+              </div>
             </address>
           </div>
 

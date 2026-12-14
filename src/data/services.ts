@@ -5,7 +5,7 @@ export const SERVICES: ServiceItem[] = [
     slug: 'siti-web',
     accentType: 'agency',
     title: {
-      it: 'Siti Web ad Alte Prestazioni',
+      it: 'Creazione Siti Web a Lugano e Ticino',
       de: 'High-Performance Websites',
       fr: 'Sites Web Haute Performance',
       en: 'High-Performance Websites',
@@ -17,7 +17,7 @@ export const SERVICES: ServiceItem[] = [
       en: 'Websites',
     },
     subtitle: {
-      it: 'Architetture veloci, accessibili e pensate per trasformare le visite locali in contatti reali.',
+      it: 'Creazione siti web veloci, accessibili e pensate per trasformare le visite locali in contatti reali a Lugano e in Ticino.',
       de: 'Schnelle, barrierefreie Architekturen, die lokale Besucher in qualifizierte Anfragen verwandeln.',
       fr: 'Architectures rapides et accessibles conçues pour convertir les visites locales en contacts qualifiés.',
       en: 'Fast, accessible web architectures built to turn local search traffic into qualified inquiries.',
@@ -147,7 +147,7 @@ export const SERVICES: ServiceItem[] = [
       },
     ],
     targetKeywords: {
-      it: ['web agency Lugano', 'siti web Ticino', 'sviluppo web veloce Svizzera'],
+      it: ['creazione siti web Lugano', 'creazione siti web Ticino', 'web agency Lugano'],
       de: ['Webagentur Lugano', 'Websites Tessin', 'Webentwicklung Schweiz'],
       fr: ['agence web Lugano', 'sites web Tessin', 'création site rapide Suisse'],
       en: ['web agency Lugano', 'websites Ticino', 'fast web development Switzerland'],
@@ -157,7 +157,7 @@ export const SERVICES: ServiceItem[] = [
     slug: 'ecommerce',
     accentType: 'agency',
     title: {
-      it: 'E-commerce & Booking Diretto',
+      it: 'Sviluppo E-commerce a Lugano e Ticino',
       de: 'E-Commerce & Direktbuchung',
       fr: 'E-commerce & Réservation Directe',
       en: 'E-Commerce & Direct Booking',
@@ -169,7 +169,7 @@ export const SERVICES: ServiceItem[] = [
       en: 'E-commerce',
     },
     subtitle: {
-      it: 'Piattaforme di vendita e prenotazione senza attriti, ottimizzate per pagamenti svizzeri e conversione mobile.',
+      it: 'Sviluppo e-commerce e booking diretto per vendere online senza attriti a Lugano, in Ticino e in Svizzera.',
       de: 'Reibungslose Verkaufs- und Buchungssysteme optimiert für Schweizer Zahlungsarten und Mobilnutzung.',
       fr: 'Plateformes de vente et réservation fluides optimisées pour les paiements suisses et le mobile.',
       en: 'Frictionless commerce and booking storefronts engineered for Swiss payment methods and mobile checkout.',
@@ -299,7 +299,7 @@ export const SERVICES: ServiceItem[] = [
       },
     ],
     targetKeywords: {
-      it: ['e-commerce Lugano', 'booking diretto Ticino', 'sviluppo shop online TWINT'],
+      it: ['sviluppo e-commerce Lugano', 'sviluppo shop online Ticino', 'e-commerce Svizzera'],
       de: ['E-Commerce Agentur Tessin', 'Direktbuchung Hotels', 'Online-Shop TWINT'],
       fr: ['e-commerce Lugano', 'réservation directe Tessin', 'boutique en ligne TWINT'],
       en: ['ecommerce agency Lugano', 'direct booking engine Ticino', 'Swiss TWINT online store'],
@@ -309,7 +309,7 @@ export const SERVICES: ServiceItem[] = [
     slug: 'seo-locale',
     accentType: 'saas',
     title: {
-      it: 'SEO Locale & Google Business Ticino',
+      it: 'Realizzazione Siti Web e SEO Locale a Lugano e Ticino',
       de: 'Lokale SEO & Google Business Tessin',
       fr: 'SEO Local & Google Business Tessin',
       en: 'Local SEO & Google Business Ticino',
@@ -321,7 +321,7 @@ export const SERVICES: ServiceItem[] = [
       en: 'Local SEO',
     },
     subtitle: {
-      it: 'Posizionamento organico su Google Search e Google Maps a Lugano, Bellinzona, Locarno e Mendrisio.',
+      it: 'Realizzazione siti web e posizionamento organico su Google Search e Maps a Lugano, Bellinzona e in Ticino.',
       de: 'Organische Spitzenplätze bei Google Suche & Maps in Lugano, Bellinzona, Locarno und Mendrisio.',
       fr: 'Positionnement organique sur Google Search et Maps à Lugano, Bellinzona, Locarno et Mendrisio.',
       en: 'Organic visibility across Google Search and Maps in Lugano, Bellinzona, Locarno, and Mendrisio.',
@@ -451,7 +451,7 @@ export const SERVICES: ServiceItem[] = [
       },
     ],
     targetKeywords: {
-      it: ['SEO locale Ticino', 'posizionamento Google Lugano', 'Google Business Profile Bellinzona'],
+      it: ['realizzazione siti web Lugano', 'SEO locale Ticino', 'posizionamento Google Lugano'],
       de: ['Lokale SEO Tessin', 'Google Ranking Lugano', 'Google Business Optimierung'],
       fr: ['SEO local Tessin', 'référencement Google Lugano', 'Google Business Bellinzona'],
       en: ['local SEO Ticino', 'Google ranking Lugano', 'Google Business Profile Ticino'],
