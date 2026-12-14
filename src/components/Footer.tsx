@@ -4,6 +4,7 @@ import { Language } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
 import { BUSINESS_INFO } from '../data/business';
 import { TICINO_CITIES } from '../data/services';
+import { LOCAL_PAGES } from '../data/localPages';
 
 interface FooterProps {
   lang: Language;
@@ -46,7 +47,7 @@ export function Footer({
     <footer className="border-t border-[#E5E2DC] bg-[#F3F1EC] text-[#57534E] dark:border-[#292524] dark:bg-[#0C0A09] dark:text-[#A8A29E] transition-colors duration-200">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
-          <div className="md:col-span-5 space-y-4">
+          <div className="md:col-span-4 space-y-4">
             <a
               href={getHref('/')}
               onClick={(e) => handleLinkClick(e, '/')}
@@ -82,7 +83,7 @@ export function Footer({
             </address>
           </div>
 
-          <div className="md:col-span-3 space-y-3">
+          <div className="md:col-span-2 space-y-3">
             <h2 className="font-display text-sm font-semibold text-[#141210] dark:text-[#FAFAF9]">
               {t.footer.navigationTitle}
             </h2>
@@ -136,7 +137,29 @@ export function Footer({
             </ul>
           </div>
 
-          <div className="md:col-span-4 space-y-6">
+          <div className="md:col-span-3 space-y-3">
+            <h2 className="font-display text-sm font-semibold text-[#141210] dark:text-[#FAFAF9]">
+              Zone servite
+            </h2>
+            <ul className="space-y-2 text-sm">
+              {LOCAL_PAGES.map((page) => {
+                const localPath = `/servizi/${page.slug}`;
+                return (
+                  <li key={page.slug}>
+                    <a
+                      href={getHref(localPath)}
+                      onClick={(e) => handleLinkClick(e, localPath)}
+                      className="hover:text-[#141210] dark:hover:text-[#FAFAF9] transition-colors cursor-pointer"
+                    >
+                      {page.h1}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="md:col-span-3 space-y-6">
             <div className="space-y-3">
               <h2 className="font-display text-sm font-semibold text-[#141210] dark:text-[#FAFAF9]">
                 {t.footer.legalTitle}

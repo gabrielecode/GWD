@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   Globe,
+  MapPin,
   Menu,
   Moon,
   ShieldCheck,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
+import { LOCAL_PAGES } from '../data/localPages';
 
 interface HeaderProps {
   currentPath: string;
@@ -77,10 +79,13 @@ export function Header({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [agentMenuOpen, setAgentMenuOpen] = useState(false);
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const [mobileAgentOpen, setMobileAgentOpen] = useState(false);
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
   const langDropdownRef = useRef<HTMLDivElement>(null);
   const agentDropdownRef = useRef<HTMLDivElement>(null);
+  const servicesDropdownRef = useRef<HTMLDivElement>(null);
 
   const t = TRANSLATIONS[lang];
   const agentLabels = AGENT_MENU_LABELS[lang];
@@ -125,12 +130,16 @@ export function Header({
       if (agentDropdownRef.current && !agentDropdownRef.current.contains(target)) {
         setAgentMenuOpen(false);
       }
+      if (servicesDropdownRef.current && !servicesDropdownRef.current.contains(target)) {
+        setServicesMenuOpen(false);
+      }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setLangMenuOpen(false);
         setAgentMenuOpen(false);
+        setServicesMenuOpen(false);
       }
     };
 
@@ -162,11 +171,13 @@ export function Header({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       setMobileMenuOpen(false);
       setAgentMenuOpen(false);
+      setServicesMenuOpen(false);
       return;
     }
     e.preventDefault();
     setMobileMenuOpen(false);
     setAgentMenuOpen(false);
+    setServicesMenuOpen(false);
     onNavigate(path);
   };
 
@@ -200,6 +211,111 @@ export function Header({
         >
           {primaryNavItems.map((item) => {
             const active = isRouteActive(item.path);
+            if (item.path === '/servizi') {
+              return (
+                <div
+                  key={item.path}
+                  className="relative"
+                  ref={servicesDropdownRef}
+                  onMouseEnter={() => setServicesMenuOpen(true)}
+                  onMouseLeave={() => setServicesMenuOpen(false)}
+                >
+                  <div className="inline-flex items-center gap-1">
+                    <a
+                      href={getHref(item.path)}
+                      onClick={(e) => handleLinkClick(e, item.path)}
+                      className={`relative py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[#141210] dark:text-[#FAFAF9]'
+                          : 'text-[#57534E] hover:text-[#141210] dark:text-[#A8A29E] dark:hover:text-[#FAFAF9]'
+                      }`}
+                    >
+                      {item.label}
+                      {active && (
+                        <span
+                          className="absolute inset-x-0 -bottom-1 h-[2px] rounded-full bg-[#0F766E] dark:bg-[#2DD4BF]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setServicesMenuOpen((prev) => !prev);
+                        setAgentMenuOpen(false);
+                        setLangMenuOpen(false);
+                      }}
+                      aria-label={item.label}
+                      aria-expanded={servicesMenuOpen}
+                      aria-haspopup="menu"
+                      className="inline-flex items-center justify-center rounded-md p-0.5 text-[#57534E] hover:text-[#141210] dark:text-[#A8A29E] dark:hover:text-[#FAFAF9] cursor-pointer"
+                    >
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                          servicesMenuOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+
+                  <div
+                    role="menu"
+                    className={`absolute left-0 mt-2 w-80 rounded-2xl border border-[#E5E2DC] bg-white p-1.5 shadow-xl dark:border-[#292524] dark:bg-[#1C1917] z-50 transition-all duration-150 ${
+                      servicesMenuOpen
+                        ? 'opacity-100 visible translate-y-0 pointer-events-auto'
+                        : 'opacity-0 invisible -translate-y-1 pointer-events-none'
+                    }`}
+                  >
+                    <a
+                      role="menuitem"
+                      href={getHref('/servizi')}
+                      onClick={(e) => handleLinkClick(e, '/servizi')}
+                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        currentPath === '/servizi'
+                          ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#2DD4BF]/10 dark:text-[#2DD4BF]'
+                          : 'text-[#141210] hover:bg-[#F8F7F4] dark:text-[#FAFAF9] dark:hover:bg-[#292524]/70'
+                      }`}
+                    >
+                      <span>{t.nav.services}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                    <div className="my-1 border-t border-[#E5E2DC] dark:border-[#292524]" />
+                    {LOCAL_PAGES.map((page) => {
+                      const localPath = `/servizi/${page.slug}`;
+                      const subActive = currentPath === localPath || currentPath === `/${page.slug}`;
+                      return (
+                        <a
+                          key={page.slug}
+                          role="menuitem"
+                          href={getHref(localPath)}
+                          onClick={(e) => handleLinkClick(e, localPath)}
+                          className={`flex items-start gap-2.5 rounded-xl px-3 py-2 transition-colors cursor-pointer ${
+                            subActive
+                              ? 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#2DD4BF]/10 dark:text-[#2DD4BF]'
+                              : 'text-[#141210] hover:bg-[#F8F7F4] dark:text-[#FAFAF9] dark:hover:bg-[#292524]/70'
+                          }`}
+                        >
+                          <MapPin
+                            className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                              subActive
+                                ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                                : 'text-[#57534E] dark:text-[#A8A29E]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-medium leading-snug">
+                              {page.h1}
+                            </div>
+                          </div>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }
             return (
               <a
                 key={item.path}
@@ -228,6 +344,7 @@ export function Header({
               type="button"
               onClick={() => {
                 setAgentMenuOpen((prev) => !prev);
+                setServicesMenuOpen(false);
                 setLangMenuOpen(false);
               }}
               aria-expanded={agentMenuOpen}
@@ -323,6 +440,7 @@ export function Header({
                 onClick={() => {
                   setLangMenuOpen((prev) => !prev);
                   setAgentMenuOpen(false);
+                  setServicesMenuOpen(false);
                 }}
                 aria-label={t.footer.languageTitle}
                 aria-expanded={langMenuOpen}
@@ -408,6 +526,62 @@ export function Header({
           <nav className="flex flex-col space-y-1">
             {primaryNavItems.map((item) => {
               const active = isRouteActive(item.path);
+              if (item.path === '/servizi') {
+                return (
+                  <div key={item.path} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <a
+                        href={getHref(item.path)}
+                        onClick={(e) => handleLinkClick(e, item.path)}
+                        className={`flex-1 flex items-center rounded-xl px-3.5 py-3 text-left text-base font-medium min-h-[44px] cursor-pointer ${
+                          active
+                            ? 'bg-white text-[#0F766E] border border-[#E5E2DC] dark:border-transparent dark:bg-[#1C1917] dark:text-[#2DD4BF]'
+                            : 'text-[#57534E] hover:bg-white hover:text-[#141210] dark:text-[#A8A29E] dark:hover:bg-[#1C1917] dark:hover:text-[#FAFAF9]'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setMobileServicesOpen((prev) => !prev)}
+                        aria-label={item.label}
+                        aria-expanded={mobileServicesOpen || active}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E5E2DC] bg-white text-[#57534E] dark:border-[#292524] dark:bg-[#1C1917] dark:text-[#A8A29E] cursor-pointer"
+                      >
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-150 ${
+                            mobileServicesOpen || active ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                    {(mobileServicesOpen || active) && (
+                      <div className="mt-1 ml-3 pl-3 border-l border-[#E5E2DC] dark:border-[#292524] space-y-1">
+                        {LOCAL_PAGES.map((page) => {
+                          const localPath = `/servizi/${page.slug}`;
+                          const subActive = currentPath === localPath || currentPath === `/${page.slug}`;
+                          return (
+                            <a
+                              key={page.slug}
+                              href={getHref(localPath)}
+                              onClick={(e) => handleLinkClick(e, localPath)}
+                              className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium min-h-[40px] cursor-pointer ${
+                                subActive
+                                  ? 'bg-white text-[#0F766E] dark:bg-[#1C1917] dark:text-[#2DD4BF]'
+                                  : 'text-[#57534E] hover:bg-white hover:text-[#141210] dark:text-[#A8A29E] dark:hover:bg-[#1C1917] dark:hover:text-[#FAFAF9]'
+                              }`}
+                            >
+                              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>{page.h1}</span>
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <a
                   key={item.path}

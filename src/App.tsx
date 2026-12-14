@@ -114,7 +114,7 @@ function getBreadcrumbItems(currentPath: string, lang: Language): BreadcrumbItem
   const items: BreadcrumbItem[] = [{ label: homeLabel, path: '/' }];
 
   const localPage = LOCAL_PAGES.find(
-    (p) => currentPath === `/${p.slug}` || currentPath === p.slug
+    (p) => currentPath === `/servizi/${p.slug}` || currentPath === `/${p.slug}` || currentPath === p.slug
   );
   if (localPage) {
     items.push(
@@ -347,7 +347,7 @@ export default function App() {
     }
 
     const localPage = LOCAL_PAGES.find(
-      (p) => currentPath === `/${p.slug}` || currentPath === p.slug
+      (p) => currentPath === `/servizi/${p.slug}` || currentPath === `/${p.slug}` || currentPath === p.slug
     );
     if (localPage) {
       return <LocalLandingView lang={lang} page={localPage} onNavigate={navigate} />;

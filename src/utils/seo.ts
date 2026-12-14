@@ -553,17 +553,24 @@ export function resolveSeoMetadata(params: {
     };
   }
 
-  const localPage = LOCAL_PAGES.find((p) => path === `/${p.slug}` || path === p.slug);
+  const localPage = LOCAL_PAGES.find(
+    (p) => path === `/servizi/${p.slug}` || path === `/${p.slug}` || path === p.slug
+  );
   if (localPage) {
+    const localCanonicalUrl = buildCanonicalRouteUrl(origin, `/servizi/${localPage.slug}`, lang);
+    const localTitle = localPage.title.includes('Kreativalab')
+      ? localPage.title
+      : `${localPage.title} | Kreativalab`;
+
     const serviceNode: Record<string, unknown> = {
       '@type': 'Service',
-      '@id': `${canonicalUrl}#service`,
+      '@id': `${localCanonicalUrl}#service`,
       name: localPage.h1,
       serviceType: localPage.service,
       description: localPage.description,
       provider: { '@id': `${origin}/#localbusiness` },
       areaServed: { '@type': 'City', name: localPage.city },
-      url: canonicalUrl,
+      url: localCanonicalUrl,
     };
 
     const faqSchema = localPage.faqs && localPage.faqs.length > 0 ? {
@@ -585,15 +592,15 @@ export function resolveSeoMetadata(params: {
       buildBreadcrumbSchema(origin, [
         { name: t.seoUi.homeLabel, url: buildCanonicalRouteUrl(origin, '/', lang) },
         { name: t.nav.services, url: buildCanonicalRouteUrl(origin, '/servizi', lang) },
-        { name: localPage.h1, url: canonicalUrl },
+        { name: localPage.h1, url: localCanonicalUrl },
       ]),
     ];
     if (faqSchema) graphNodes.push(faqSchema);
 
     return {
-      title: clampText(`${localPage.title} | Kreativalab`, 60),
+      title: clampText(localTitle, 60),
       description: clampText(localPage.description, 155),
-      canonicalUrl,
+      canonicalUrl: localCanonicalUrl,
       ogType: 'website',
       ogLocale,
       ogLocaleAlternates,

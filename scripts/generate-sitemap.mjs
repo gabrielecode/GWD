@@ -45,7 +45,7 @@ function extractServicesAndCities() {
 function extractLocalPages() {
   try {
     const source = fs.readFileSync(path.join(ROOT_DIR, 'src/data/localPages.ts'), 'utf8');
-    const matches = [...source.matchAll(/slug:\s*'([^']+)'/g)];
+    const matches = [...source.matchAll(/^\s*slug:\s*['"]([^'"]+)['"]/gm)];
     return matches.map((m) => m[1]);
   } catch {
     return [];
@@ -79,7 +79,7 @@ function generateSitemap() {
       priority: '0.85',
     })),
     ...localPageSlugs.map((slug) => ({
-      path: `/${slug}`,
+      path: `/servizi/${slug}`,
       changefreq: 'monthly',
       priority: '0.85',
       onlyIt: true,
