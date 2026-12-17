@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Loader2,
   Mail,
-  MessageCircle,
   Phone,
   RotateCcw,
   Send,
@@ -19,6 +18,7 @@ import {
   QuickFaqItem,
   SuggestedActionType,
 } from '../data/chatbotData';
+import { AiAgentIcon } from './AiAgentIcon';
 
 interface ConversionChatbotProps {
   lang: Language;
@@ -35,6 +35,23 @@ interface ChatMessage {
   isError?: boolean;
 }
 
+function trackChatEvent(detail: 'open' | 'lead_sent' | 'call_click') {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('kl:chat', { detail }));
+  }
+}
+
+function buildDateTimeCode(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = pad(now.getMonth() + 1);
+  const dd = pad(now.getDate());
+  const hh = pad(now.getHours());
+  const min = pad(now.getMinutes());
+  return `KL-${yy}${mm}${dd}-${hh}${min}`;
+}
+
 export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) {
   const copy = CHATBOT_COPY[lang];
   const [isOpen, setIsOpen] = useState(false);
@@ -47,12 +64,16 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [hasUserAction, setHasUserAction] = useState(false);
 
   // Inline conversion lead-capture form state
   const [leadFormOpen, setLeadFormOpen] = useState(false);
   const [leadName, setLeadName] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
+  const [leadPhone, setLeadPhone] = useState('');
+  const [leadService, setLeadService] = useState('');
   const [leadNote, setLeadNote] = useState('');
+  const [leadWebsite, setLeadWebsite] = useState('');
   const [leadConsent, setLeadConsent] = useState(false);
   const [leadErrors, setLeadErrors] = useState<{
     name?: string;
@@ -65,6 +86,10 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const prevLangRef = useRef<Language>(lang);
+  const autoOpenedAtThreeRef = useRef(false);
+
+  const userMessageCount = messages.filter((m) => m.role === 'user').length;
+  const showThreeQuestionNudge = userMessageCount >= 3 && !hasUserAction;
 
   // Keep welcome message synced when user switches site language while chat is untouched
   useEffect(() => {
@@ -84,6 +109,18 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
       });
     }
   }, [lang]);
+
+  // Auto-open lead form after 3 user questions without an action
+  useEffect(() => {
+    if (
+      userMessageCount >= 3 &&
+      !hasUserAction &&
+      !autoOpenedAtThreeRef.current
+    ) {
+      autoOpenedAtThreeRef.current = true;
+      setLeadFormOpen(true);
+    }
+  }, [userMessageCount, hasUserAction]);
 
   // Auto-scroll chat feed on new messages or opening lead form
   useEffect(() => {
@@ -106,6 +143,21 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
+  const handleToggleOpen = () => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        trackChatEvent('open');
+      }
+      return next;
+    });
+  };
+
+  const handleCallClick = () => {
+    setHasUserAction(true);
+    trackChatEvent('call_click');
+  };
+
   const handleResetChat = () => {
     setMessages([
       {
@@ -117,10 +169,16 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
     setLeadFormOpen(false);
     setLeadSubmitError(null);
     setLeadErrors({});
+    setLeadPhone('');
+    setLeadService('');
+    setLeadWebsite('');
     setInputValue('');
+    setHasUserAction(false);
+    autoOpenedAtThreeRef.current = false;
   };
 
   const openLeadCaptureWithContext = (contextText?: string) => {
+    setHasUserAction(true);
     setLeadFormOpen(true);
     setLeadSubmitError(null);
     if (contextText && !leadNote.trim()) {
@@ -151,7 +209,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
   };
 
   const sendQuestion = async (rawText: string) => {
-    const trimmed = rawText.trim();
+    const trimmed = rawText.trim().slice(0, 500);
     if (!trimmed || isLoading) return;
 
     // Check if the text matches one of the curated quick FAQs verbatim (e.g. clicked follow-up)
@@ -253,6 +311,31 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
     e.preventDefault();
     if (isSubmittingLead) return;
 
+    const code = buildDateTimeCode();
+
+    // Honeypot triggered: silently show success without submitting
+    if (leadWebsite.trim().length > 0) {
+      setHasUserAction(true);
+      setLeadFormOpen(false);
+      setLeadName('');
+      setLeadEmail('');
+      setLeadPhone('');
+      setLeadService('');
+      setLeadNote('');
+      setLeadWebsite('');
+      setLeadConsent(false);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `lead-ok-${Date.now()}`,
+          role: 'assistant',
+          text: `${copy.leadSuccessMessage} (Ref: ${code})`,
+          suggestedAction: 'book_call',
+        },
+      ]);
+      return;
+    }
+
     const nextErrors: { name?: string; email?: string; consent?: string } = {};
     if (leadName.trim().length < 2) {
       nextErrors.name = copy.leadErrorName;
@@ -267,7 +350,6 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
     setLeadErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const code = `KL-${Math.floor(1000 + Math.random() * 9000)}`;
     const recentUserTopics = messages
       .filter((m) => m.role === 'user')
       .slice(-3)
@@ -277,11 +359,14 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
     const fullMessage = [
       `Origine: Chatbot Assistente (${code})`,
       `Lingua: ${lang.toUpperCase()}`,
+      leadService ? `Servizio: ${leadService}` : '',
+      leadPhone.trim() ? `Telefono: ${leadPhone.trim()}` : '',
       leadNote.trim() ? `Richiesta: ${leadNote.trim()}` : 'Richiesta: Ricontatto / Preventivo',
       recentUserTopics ? `\nDomande poste in chat:\n${recentUserTopics}` : '',
     ]
       .filter(Boolean)
-      .join('\n');
+      .join('\n')
+      .slice(0, 2000);
 
     setIsSubmittingLead(true);
     setLeadSubmitError(null);
@@ -294,6 +379,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
           nome: leadName.trim(),
           email: leadEmail.trim(),
           messaggio: fullMessage,
+          website: leadWebsite,
         }),
       });
 
@@ -301,10 +387,15 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
         throw new Error(`HTTP ${response.status}`);
       }
 
+      setHasUserAction(true);
+      trackChatEvent('lead_sent');
       setLeadFormOpen(false);
       setLeadName('');
       setLeadEmail('');
+      setLeadPhone('');
+      setLeadService('');
       setLeadNote('');
+      setLeadWebsite('');
       setLeadConsent(false);
       setMessages((prev) => [
         ...prev,
@@ -332,6 +423,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
           <button
             type="button"
             onClick={() => {
+              setHasUserAction(true);
               onNavigate(`/servizi/${msg.serviceSlug}`);
               setIsOpen(false);
             }}
@@ -358,6 +450,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
             href={copy.calUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleCallClick}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 dark:bg-[#2DD4BF] dark:text-[#0C0A09] transition-opacity min-h-[36px]"
           >
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
@@ -379,6 +472,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           <a
             href={`tel:${BUSINESS_INFO.phones[0].e164}`}
+            onClick={() => setHasUserAction(true)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2DC] bg-white px-3 py-1.5 text-xs font-medium text-[#141210] hover:border-[#0F766E] dark:border-[#292524] dark:bg-[#0C0A09] dark:text-[#FAFAF9] dark:hover:border-[#2DD4BF] transition-colors min-h-[36px]"
           >
             <Phone className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
@@ -388,6 +482,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
             <button
               type="button"
               onClick={() => {
+                setHasUserAction(true);
                 onNavigate('/contatti');
                 setIsOpen(false);
               }}
@@ -416,6 +511,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
           href={copy.calUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={handleCallClick}
           className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2DC] bg-white px-3 py-1.5 text-xs font-medium text-[#141210] hover:border-[#B45309] dark:border-[#292524] dark:bg-[#0C0A09] dark:text-[#FAFAF9] dark:hover:border-[#FBBF24] transition-colors min-h-[36px]"
         >
           <Calendar className="h-3.5 w-3.5 text-[#B45309] dark:text-[#FBBF24]" aria-hidden="true" />
@@ -554,12 +650,26 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
               </div>
             )}
 
+            {/* Prominent Call CTA after 3 user questions without action */}
+            {showThreeQuestionNudge && (
+              <a
+                href={copy.calUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleCallClick}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#B45309] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:opacity-90 dark:bg-[#FBBF24] dark:text-[#0C0A09] transition-opacity min-h-[40px]"
+              >
+                <Calendar className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.nudgeCallCta}</span>
+              </a>
+            )}
+
             {/* Inline Lead Capture Form inside chat */}
             {leadFormOpen && (
               <form
                 onSubmit={handleSubmitLead}
                 noValidate
-                className="rounded-xl border border-[#0F766E]/35 bg-[#F8F7F4] p-3.5 space-y-2.5 dark:border-[#2DD4BF]/40 dark:bg-[#141210]"
+                className="relative rounded-xl border border-[#0F766E]/35 bg-[#F8F7F4] p-3.5 space-y-2.5 dark:border-[#2DD4BF]/40 dark:bg-[#141210]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -579,6 +689,18 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
+
+                {/* Honeypot anti-spam field */}
+                <input
+                  type="text"
+                  name="website"
+                  value={leadWebsite}
+                  onChange={(e) => setLeadWebsite(e.target.value)}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  autoComplete="off"
+                  className="absolute -left-[9999px] h-0 w-0 opacity-0 pointer-events-none"
+                />
 
                 <div>
                   <input
@@ -617,6 +739,30 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
                     </p>
                   )}
                 </div>
+
+                <input
+                  type="tel"
+                  value={leadPhone}
+                  onChange={(e) => setLeadPhone(e.target.value)}
+                  placeholder={copy.leadPhonePlaceholder}
+                  disabled={isSubmittingLead}
+                  className="w-full rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-xs text-[#141210] placeholder:text-[#57534E]/60 focus:border-[#0F766E] focus:outline-none dark:border-[#292524] dark:bg-[#0C0A09] dark:text-[#FAFAF9] dark:placeholder:text-[#A8A29E]/60 dark:focus:border-[#2DD4BF] min-h-[38px]"
+                />
+
+                <select
+                  value={leadService}
+                  onChange={(e) => setLeadService(e.target.value)}
+                  disabled={isSubmittingLead}
+                  aria-label={copy.leadServicePlaceholder}
+                  className="w-full rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-xs text-[#141210] focus:border-[#0F766E] focus:outline-none dark:border-[#292524] dark:bg-[#0C0A09] dark:text-[#FAFAF9] dark:focus:border-[#2DD4BF] min-h-[38px]"
+                >
+                  <option value="">{copy.leadServicePlaceholder}</option>
+                  {copy.leadServiceOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
 
                 <input
                   type="text"
@@ -686,7 +832,10 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <button
                 type="button"
-                onClick={() => setLeadFormOpen((prev) => !prev)}
+                onClick={() => {
+                  setHasUserAction(true);
+                  setLeadFormOpen((prev) => !prev);
+                }}
                 className="inline-flex items-center gap-1 font-semibold text-[#0F766E] hover:underline dark:text-[#2DD4BF] cursor-pointer whitespace-nowrap"
               >
                 <Mail className="h-3 w-3" aria-hidden="true" />
@@ -696,6 +845,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
                 href={copy.calUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleCallClick}
                 className="inline-flex items-center gap-1 font-semibold text-[#B45309] hover:underline dark:text-[#FBBF24] whitespace-nowrap"
               >
                 <Calendar className="h-3 w-3" aria-hidden="true" />
@@ -711,7 +861,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder={copy.inputPlaceholder}
                 disabled={isLoading}
-                maxLength={1000}
+                maxLength={500}
                 className="flex-1 rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#141210] placeholder:text-[#57534E]/60 focus:border-[#0F766E] focus:outline-none dark:border-[#292524] dark:bg-[#0C0A09] dark:text-[#FAFAF9] dark:placeholder:text-[#A8A29E]/60 dark:focus:border-[#2DD4BF] min-h-[40px] disabled:opacity-60"
               />
               <button
@@ -730,7 +880,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
       {/* Floating Launcher Button (Bottom Right) */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggleOpen}
         aria-label={isOpen ? copy.closeAria : copy.launcherAria}
         aria-expanded={isOpen}
         className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#E5E2DC] bg-white/95 text-[#141210] shadow-xl hover:border-[#0F766E] dark:border-[#292524] dark:bg-[#1C1917]/95 dark:text-[#FAFAF9] dark:shadow-2xl dark:hover:border-[#2DD4BF] px-4 py-2.5 text-xs sm:text-sm font-semibold backdrop-blur-xl transition-colors cursor-pointer min-h-[44px]"
@@ -738,7 +888,7 @@ export function ConversionChatbot({ lang, onNavigate }: ConversionChatbotProps) 
         {isOpen ? (
           <X className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
         ) : (
-          <MessageCircle className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
+          <AiAgentIcon className="h-6 w-6 shrink-0 text-[#3c3e40] dark:text-[#E7E5E4]" />
         )}
         <span className="whitespace-nowrap">
           {isOpen ? copy.closeAria : copy.launcherLabel}

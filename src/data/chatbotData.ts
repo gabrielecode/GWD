@@ -30,6 +30,7 @@ export interface ChatbotUiCopy {
   sendAria: string;
   thinkingLabel: string;
   bookCallCta: string;
+  nudgeCallCta: string;
   requestQuoteCta: string;
   exploreServiceCta: string;
   directContactCta: string;
@@ -39,6 +40,9 @@ export interface ChatbotUiCopy {
   leadFormSubtitle: string;
   leadNamePlaceholder: string;
   leadEmailPlaceholder: string;
+  leadPhonePlaceholder: string;
+  leadServicePlaceholder: string;
+  leadServiceOptions: string[];
   leadNotePlaceholder: string;
   leadConsentLabel: string;
   leadSubmitLabel: string;
@@ -62,12 +66,13 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     closeAria: 'Chiudi chat',
     resetLabel: 'Nuova chat',
     welcomeMessage:
-      'Ciao! Sono qui per rispondere alle domande più comuni su costi, tempistiche, siti web, SEO locale in Ticino e agenti AI. Come posso aiutarti?',
+      'Ciao! Sono qui per rispondere alle domande su tempistiche, siti web, e-commerce, SEO locale in Ticino e agenti AI. Come posso aiutarti a far crescere la tua attività?',
     quickTopicsLabel: 'Domande frequenti',
-    inputPlaceholder: 'Scrivi una domanda (es. costi sito, TWINT, SEO)...',
+    inputPlaceholder: 'Scrivi una domanda (es. sito web, TWINT, SEO)...',
     sendAria: 'Invia domanda',
     thinkingLabel: 'Sto elaborando la risposta...',
     bookCallCta: 'Prenota call gratuita (20 min)',
+    nudgeCallCta: 'Prenota call gratuita',
     requestQuoteCta: 'Richiedi preventivo rapido',
     exploreServiceCta: 'Vedi dettagli servizio',
     directContactCta: 'Contatti diretti & telefoni',
@@ -78,6 +83,9 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
       'Risposta garantita entro poche ore lavorative da Gabriele o Luigi.',
     leadNamePlaceholder: 'Il tuo nome o azienda',
     leadEmailPlaceholder: 'La tua email',
+    leadPhonePlaceholder: 'Telefono (facoltativo)',
+    leadServicePlaceholder: 'Cosa ti serve?',
+    leadServiceOptions: ['Sito web', 'E-commerce', 'SEO locale', 'Agente AI', 'Altro'],
     leadNotePlaceholder: 'Es. Sito vetrina per studio a Lugano, e-commerce TWINT...',
     leadConsentLabel: 'Acconsento al trattamento dei dati (nLPD / GDPR)',
     leadSubmitLabel: 'Invia richiesta',
@@ -94,10 +102,10 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     quickFaqs: [
       {
         id: 'pricing',
-        label: 'Prezzi e pagamenti',
+        label: 'Preventivo su misura',
         question: 'Quanto costa un sito web o un e-commerce?',
         answer:
-          'I nostri progetti partono da CHF 390 per una Landing Page SEO+, CHF 950 per un Sito Vetrina (fino a 5 pagine), CHF 3\'200 per un Sito Corporate multilingua IT/DE/FR/EN e CHF 4\'800 per un E-commerce completo. IVA non applicata, pagamenti con bonifico o TWINT (50% acconto, 25% avanzamento, 25% alla consegna).',
+          'Il costo dipende dagli obiettivi del progetto, dal numero di pagine, dalle lingue e dalle integrazioni richieste. Partiamo sempre da una call gratuita di 20 minuti per capire le tue esigenze e preparare una proposta chiara, con pagamento a fasi tramite bonifico bancario o TWINT.',
         suggestedAction: 'request_quote',
         followUpIds: ['timelines', 'seo'],
       },
@@ -114,9 +122,9 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
       {
         id: 'ecommerce',
         label: 'E-commerce & TWINT',
-        question: 'Supportate TWINT, PostFinance e prezzi CHF/EUR?',
+        question: 'Supportate TWINT, PostFinance e prezzi multivaluta?',
         answer:
-          'Sì, integriamo nativamente TWINT, Stripe, carte di credito, Apple Pay e PostFinance, con listini CHF/EUR, aliquote IVA svizzere (8.1% / 2.6%) e spedizioni Posta Svizzera o ritiro in sede in Ticino.',
+          'Sì, integriamo nativamente TWINT, Stripe, carte di credito, Apple Pay e PostFinance, con gestione multivaluta, aliquote IVA svizzere e spedizioni Posta Svizzera o ritiro in sede in Ticino.',
         suggestedAction: 'explore_service',
         serviceSlug: 'ecommerce',
         followUpIds: ['pricing', 'seo'],
@@ -126,7 +134,7 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
         label: 'SEO Locale Ticino',
         question: 'Come funziona la SEO locale a Lugano e in Ticino?',
         answer:
-          'Ottimizziamo Google Business Profile, coerenza NAP su portali svizzeri e pagine dedicate per Lugano, Bellinzona, Locarno e Mendrisio. I primi miglioramenti su Maps arrivano in 4–6 settimane; il posizionamento organico Top 10 si consolida in 3–6 mesi (piani da CHF 790/mese).',
+          'Ottimizziamo Google Business Profile, coerenza NAP su portali svizzeri e pagine dedicate per Lugano, Bellinzona, Locarno e Mendrisio. I primi miglioramenti su Maps arrivano in 4–6 settimane; il posizionamento organico Top 10 si consolida in 3–6 mesi.',
         suggestedAction: 'explore_service',
         serviceSlug: 'seo-locale',
         followUpIds: ['pricing', 'ai-agents'],
@@ -160,12 +168,13 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     closeAria: 'Chat schließen',
     resetLabel: 'Neuer Chat',
     welcomeMessage:
-      'Hallo! Ich beantworte gerne Ihre häufigsten Fragen zu Preisen in CHF, Lieferzeiten, Websites, lokaler SEO im Tessin und KI-Sprachagenten. Wie kann ich helfen?',
+      'Hallo! Ich beantworte gerne Ihre Fragen zu Lieferzeiten, Websites, E-Commerce, lokaler SEO im Tessin und KI-Sprachagenten. Wie kann ich Ihnen helfen, Ihr Geschäft auszubauen?',
     quickTopicsLabel: 'Häufige Fragen',
-    inputPlaceholder: 'Frage stellen (z.B. Preise, TWINT, SEO)...',
+    inputPlaceholder: 'Frage stellen (z.B. Website, TWINT, SEO)...',
     sendAria: 'Nachricht senden',
     thinkingLabel: 'Antwort wird erstellt...',
     bookCallCta: 'Gratis Call buchen (20 Min.)',
+    nudgeCallCta: 'Gratis Call buchen',
     requestQuoteCta: 'Schnelle Offerte anfordern',
     exploreServiceCta: 'Leistung ansehen',
     directContactCta: 'Direktkontakt & Telefon',
@@ -176,6 +185,9 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
       'Antwort innerhalb weniger Geschäftsstunden von Gabriele oder Luigi.',
     leadNamePlaceholder: 'Ihr Name oder Unternehmen',
     leadEmailPlaceholder: 'Ihre E-Mail-Adresse',
+    leadPhonePlaceholder: 'Telefon (optional)',
+    leadServicePlaceholder: 'Was benötigen Sie?',
+    leadServiceOptions: ['Website', 'E-Commerce', 'Lokale SEO', 'KI-Agent', 'Anderes'],
     leadNotePlaceholder: 'z.B. Website für Praxis in Lugano, E-Commerce mit TWINT...',
     leadConsentLabel: 'Ich stimme der Datenverarbeitung zu (nDSG / DSGVO)',
     leadSubmitLabel: 'Anfrage senden',
@@ -192,10 +204,10 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     quickFaqs: [
       {
         id: 'pricing',
-        label: 'Preise & Zahlung',
+        label: 'Individuelle Offerte',
         question: 'Was kostet eine Website oder ein Online-Shop?',
         answer:
-          'Projekte starten ab CHF 390 (SEO+ Landing Page), CHF 950 (Visitenkarten-Website bis 5 Seiten), CHF 3\'200 (mehrsprachige Corporate-Site IT/DE/FR/EN) und CHF 4\'800 (E-Commerce). Keine MwSt-Pflicht, Zahlung per Überweisung oder TWINT (50% / 25% / 25%).',
+          'Die Investition hängt von Zielen, Seitenumfang, Sprachen und gewünschten Integrationen ab. Wir starten immer mit einem kostenlosen 20-Minuten-Call für ein passgenaues Angebot – zahlbar in Phasen per Banküberweisung oder TWINT.',
         suggestedAction: 'request_quote',
         followUpIds: ['timelines', 'seo'],
       },
@@ -212,9 +224,9 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
       {
         id: 'ecommerce',
         label: 'E-Commerce & TWINT',
-        question: 'Unterstützen Sie TWINT und CHF/EUR?',
+        question: 'Unterstützen Sie TWINT und mehrere Währungen?',
         answer:
-          'Ja, wir integrieren TWINT, Stripe, Kreditkarten, Apple Pay und PostFinance nativ – inklusive CHF/EUR-Preisen, Schweizer MwSt-Sätzen (8,1% / 2,6%) und Post- oder Abholversand.',
+          'Ja, wir integrieren TWINT, Stripe, Kreditkarten, Apple Pay und PostFinance nativ – inklusive Mehrwährungs-Setup, Schweizer MwSt-Sätzen und Post- oder Abholversand.',
         suggestedAction: 'explore_service',
         serviceSlug: 'ecommerce',
         followUpIds: ['pricing', 'seo'],
@@ -224,7 +236,7 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
         label: 'Lokale SEO Tessin',
         question: 'Wie funktioniert lokale SEO im Tessin?',
         answer:
-          'Wir optimieren Google Business Profile, NAP-Konsistenz und eigene Standortseiten für Lugano, Bellinzona, Locarno und Mendrisio. Erste Maps-Effekte zeigen sich in 4–6 Wochen, Top-10-Rankings in 3–6 Monaten (ab CHF 790/Monat).',
+          'Wir optimieren Google Business Profile, NAP-Konsistenz und eigene Standortseiten für Lugano, Bellinzona, Locarno und Mendrisio. Erste Maps-Effekte zeigen sich in 4–6 Wochen, Top-10-Rankings in 3–6 Monaten.',
         suggestedAction: 'explore_service',
         serviceSlug: 'seo-locale',
         followUpIds: ['pricing', 'ai-agents'],
@@ -258,12 +270,13 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     closeAria: 'Fermer le chat',
     resetLabel: 'Nouveau chat',
     welcomeMessage:
-      'Bonjour ! Je réponds à vos questions sur nos tarifs en CHF, délais, sites web, SEO local au Tessin et agents vocaux IA. Comment puis-je vous aider ?',
+      'Bonjour ! Je réponds à vos questions sur les délais, sites web, e-commerce, SEO local au Tessin et agents vocaux IA. Comment puis-je vous aider à développer votre activité ?',
     quickTopicsLabel: 'Questions fréquentes',
-    inputPlaceholder: 'Posez votre question (tarifs, TWINT, SEO)...',
+    inputPlaceholder: 'Posez votre question (site web, TWINT, SEO)...',
     sendAria: 'Envoyer',
     thinkingLabel: 'Rédaction en cours...',
     bookCallCta: 'Réserver un appel gratuit (20 min)',
+    nudgeCallCta: 'Réserver appel gratuit',
     requestQuoteCta: 'Demander un devis rapide',
     exploreServiceCta: 'Voir le service',
     directContactCta: 'Contacts directs',
@@ -274,6 +287,9 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
       'Réponse sous quelques heures ouvrables par Gabriele ou Luigi.',
     leadNamePlaceholder: 'Votre nom ou entreprise',
     leadEmailPlaceholder: 'Votre e-mail',
+    leadPhonePlaceholder: 'Téléphone (facultatif)',
+    leadServicePlaceholder: 'De quoi avez-vous besoin ?',
+    leadServiceOptions: ['Site web', 'E-commerce', 'SEO local', 'Agent IA', 'Autre'],
     leadNotePlaceholder: 'Ex. Site vitrine à Lugano, e-commerce TWINT...',
     leadConsentLabel: 'J’accepte le traitement des données (nLPD / RGPD)',
     leadSubmitLabel: 'Envoyer la demande',
@@ -290,10 +306,10 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     quickFaqs: [
       {
         id: 'pricing',
-        label: 'Tarifs & paiement',
+        label: 'Devis sur mesure',
         question: 'Combien coûte un site web ou un e-commerce ?',
         answer:
-          'Nos projets démarrent dès CHF 390 (Landing Page SEO+), CHF 950 (Site Vitrine jusqu’à 5 pages), CHF 3\'200 (Site Corporate multilingue IT/DE/FR/EN) et CHF 4\'800 (E-commerce). Non assujetti à la TVA, paiement par virement ou TWINT (50% / 25% / 25%).',
+          'Le coût dépend des objectifs, du nombre de pages, des langues et des intégrations souhaitées. Tout commence par un appel gratuit de 20 minutes pour définir votre besoin, avec paiement échelonné par virement bancaire ou TWINT.',
         suggestedAction: 'request_quote',
         followUpIds: ['timelines', 'seo'],
       },
@@ -312,7 +328,7 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
         label: 'E-commerce & TWINT',
         question: 'Prenez-vous en charge TWINT et PostFinance ?',
         answer:
-          'Oui, intégration native de TWINT, Stripe, cartes bancaires, Apple Pay et PostFinance, avec tarifs CHF/EUR, TVA suisse (8,1% / 2,6%) et expéditions Poste Suisse.',
+          'Oui, intégration native de TWINT, Stripe, cartes bancaires, Apple Pay et PostFinance, avec gestion multidevise, TVA suisse et expéditions Poste Suisse.',
         suggestedAction: 'explore_service',
         serviceSlug: 'ecommerce',
         followUpIds: ['pricing', 'seo'],
@@ -322,7 +338,7 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
         label: 'SEO Local Tessin',
         question: 'Comment fonctionne le SEO local au Tessin ?',
         answer:
-          'Nous optimisons Google Business Profile, la cohérence NAP suisse et des pages dédiées à Lugano, Bellinzona, Locarno et Mendrisio. Premiers gains Maps en 4–6 semaines, Top 10 organique en 3–6 mois (dès CHF 790/mois).',
+          'Nous optimisons Google Business Profile, la cohérence NAP suisse et des pages dédiées à Lugano, Bellinzona, Locarno et Mendrisio. Premiers gains Maps en 4–6 semaines, Top 10 organique en 3–6 mois.',
         suggestedAction: 'explore_service',
         serviceSlug: 'seo-locale',
         followUpIds: ['pricing', 'ai-agents'],
@@ -356,12 +372,13 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     closeAria: 'Close chat',
     resetLabel: 'New chat',
     welcomeMessage:
-      'Hi! I can answer common questions about CHF pricing, timelines, websites, Ticino local SEO, and 24/7 AI voice agents. How can we help your business?',
+      'Hi! I can answer questions about timelines, websites, e-commerce, Ticino local SEO, and 24/7 AI voice agents. How can I help grow your business?',
     quickTopicsLabel: 'Common questions',
-    inputPlaceholder: 'Ask a question (pricing, TWINT, SEO)...',
+    inputPlaceholder: 'Ask a question (website, TWINT, SEO)...',
     sendAria: 'Send message',
     thinkingLabel: 'Preparing answer...',
     bookCallCta: 'Book free 20-min call',
+    nudgeCallCta: 'Book free call',
     requestQuoteCta: 'Request quick quote',
     exploreServiceCta: 'View service details',
     directContactCta: 'Direct contact & phone',
@@ -372,6 +389,9 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
       'Guaranteed reply within a few business hours from Gabriele or Luigi.',
     leadNamePlaceholder: 'Your name or company',
     leadEmailPlaceholder: 'Your email',
+    leadPhonePlaceholder: 'Phone (optional)',
+    leadServicePlaceholder: 'What do you need?',
+    leadServiceOptions: ['Website', 'E-commerce', 'Local SEO', 'AI Agent', 'Other'],
     leadNotePlaceholder: 'e.g. Corporate site in Lugano, TWINT e-commerce...',
     leadConsentLabel: 'I consent to data processing (Swiss FADP / GDPR)',
     leadSubmitLabel: 'Send request',
@@ -388,10 +408,10 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
     quickFaqs: [
       {
         id: 'pricing',
-        label: 'Pricing & payment',
+        label: 'Custom quote',
         question: 'How much does a website or e-commerce store cost?',
         answer:
-          'Projects start at CHF 390 (SEO+ Landing Page), CHF 950 (5-page Showcase Site), CHF 3,200 (Multilingual Corporate Site IT/DE/FR/EN), and CHF 4,800 (E-commerce). VAT-exempt, payable via bank transfer or TWINT (50% / 25% / 25%).',
+          'Project investment depends on your goals, page count, languages, and required integrations. We always start with a free 20-minute call to scope your project clearly, with milestone payments via bank transfer or TWINT.',
         suggestedAction: 'request_quote',
         followUpIds: ['timelines', 'seo'],
       },
@@ -410,7 +430,7 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
         label: 'E-commerce & TWINT',
         question: 'Do you integrate TWINT and Swiss Post?',
         answer:
-          'Yes — native TWINT, Stripe, cards, Apple Pay, and PostFinance support, with CHF/EUR pricing, Swiss VAT rates (8.1% / 2.6%), Swiss Post shipping, and local Ticino pickup.',
+          'Yes — native TWINT, Stripe, cards, Apple Pay, and PostFinance support, with multi-currency setup, Swiss VAT rates, Swiss Post shipping, and local Ticino pickup.',
         suggestedAction: 'explore_service',
         serviceSlug: 'ecommerce',
         followUpIds: ['pricing', 'seo'],
@@ -420,7 +440,7 @@ export const CHATBOT_COPY: Record<Language, ChatbotUiCopy> = {
         label: 'Ticino Local SEO',
         question: 'How does local SEO in Lugano & Ticino work?',
         answer:
-          'We optimize Google Business Profile, Swiss directory NAP consistency, and dedicated hubs for Lugano, Bellinzona, Locarno, and Mendrisio. Maps traction starts in 4–6 weeks; organic Top 10 consolidates in 3–6 months (from CHF 790/mo).',
+          'We optimize Google Business Profile, Swiss directory NAP consistency, and dedicated hubs for Lugano, Bellinzona, Locarno, and Mendrisio. Maps traction starts in 4–6 weeks; organic Top 10 consolidates in 3–6 months.',
         suggestedAction: 'explore_service',
         serviceSlug: 'seo-locale',
         followUpIds: ['pricing', 'ai-agents'],
