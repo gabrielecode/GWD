@@ -86,7 +86,7 @@ function buildOrganizationSchema(origin: string): Record<string, unknown> {
   const hasGbpUrl =
     typeof BUSINESS_INFO.gbpUrl === 'string' &&
     BUSINESS_INFO.gbpUrl.trim().length > 0 &&
-    BUSINESS_INFO.gbpUrl !== '[LINK_GBP]';
+    !BUSINESS_INFO.gbpUrl.includes('LINK_GBP');
 
   const sameAs = hasGbpUrl
     ? [...BUSINESS_INFO.sameAs, BUSINESS_INFO.gbpUrl]
@@ -149,7 +149,7 @@ function buildLocalBusinessSchema(
   const hasGbpUrl =
     typeof BUSINESS_INFO.gbpUrl === 'string' &&
     BUSINESS_INFO.gbpUrl.trim().length > 0 &&
-    BUSINESS_INFO.gbpUrl !== '[LINK_GBP]';
+    !BUSINESS_INFO.gbpUrl.includes('LINK_GBP');
 
   const sameAs = hasGbpUrl
     ? [...BUSINESS_INFO.sameAs, BUSINESS_INFO.gbpUrl]
@@ -162,12 +162,19 @@ function buildLocalBusinessSchema(
     url: origin,
     image: `${origin}${BUSINESS_INFO.ogImagePath}`,
     priceRange: 'CHF',
+    telephone: BUSINESS_INFO.phones[0].e164,
+    email: BUSINESS_INFO.email,
     parentOrganization: { '@id': `${origin}/#organization` },
     address: {
       '@type': 'PostalAddress',
       addressLocality: BUSINESS_INFO.address.locality,
       addressRegion: BUSINESS_INFO.address.region,
       addressCountry: BUSINESS_INFO.address.countryCode,
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: BUSINESS_INFO.geo.latitude,
+      longitude: BUSINESS_INFO.geo.longitude,
     },
     openingHoursSpecification: [
       {
@@ -423,7 +430,7 @@ export function resolveSeoMetadata(params: {
   }
 
   // 2. Products Hub (/prodotti)
-  if (path === '/prodotti' || path.startsWith('/prodotti/')) {
+  if (path === '/prodotti') {
     const titleByLang: Record<Language, string> = {
       it: 'Prodotti SaaS B2B Svizzera | Kreativalab',
       de: 'Schweizer B2B SaaS-Produkte · kreativalab',
@@ -518,7 +525,7 @@ export function resolveSeoMetadata(params: {
   }
 
   // 4. Works Hub (/lavori)
-  if (path === '/lavori' || path.startsWith('/lavori/')) {
+  if (path === '/lavori') {
     const titleByLang: Record<Language, string> = {
       it: 'Casi Studio & Lavori Web Ticino | Kreativalab',
       de: 'Fallstudien & Webprojekte Tessin · kreativalab',
@@ -573,7 +580,11 @@ export function resolveSeoMetadata(params: {
     (p) => path === `/servizi/${p.slug}` || path === `/${p.slug}` || path === p.slug
   );
   if (localPage) {
-    const localCanonicalUrl = buildCanonicalRouteUrl(origin, `/servizi/${localPage.slug}`, lang);
+    const localCanonicalUrl = buildCanonicalRouteUrl(origin, `/servizi/${localPage.slug}`, 'it');
+    const localHreflangs: HreflangLink[] = [
+      { hreflang: 'it', href: localCanonicalUrl },
+      { hreflang: 'x-default', href: localCanonicalUrl },
+    ];
     const localTitle = localPage.title.includes('Kreativalab')
       ? localPage.title
       : `${localPage.title} | Kreativalab`;
@@ -606,8 +617,8 @@ export function resolveSeoMetadata(params: {
       localBizNode,
       serviceNode,
       buildBreadcrumbSchema(origin, [
-        { name: t.seoUi.homeLabel, url: buildCanonicalRouteUrl(origin, '/', lang) },
-        { name: t.nav.services, url: buildCanonicalRouteUrl(origin, '/servizi', lang) },
+        { name: t.seoUi.homeLabel, url: buildCanonicalRouteUrl(origin, '/', 'it') },
+        { name: t.nav.services, url: buildCanonicalRouteUrl(origin, '/servizi', 'it') },
         { name: localPage.h1, url: localCanonicalUrl },
       ]),
     ];
@@ -622,8 +633,8 @@ export function resolveSeoMetadata(params: {
       ogLocaleAlternates,
       ogImage,
       ogImageAlt,
-      robots: 'index, follow',
-      hreflangs,
+      robots: lang === 'it' ? 'index, follow' : 'noindex, follow',
+      hreflangs: localHreflangs,
       jsonLd: {
         '@context': 'https://schema.org',
         '@graph': graphNodes,
@@ -632,11 +643,14 @@ export function resolveSeoMetadata(params: {
   }
 
   // 5. Services (/servizi and /servizi/:slug or /servizi/:citySlug)
-  if (isServiceRoute) {
-    const slug = path === '/servizi' ? '' : path.replace('/servizi/', '');
+  const serviceSlugFromPath = path === '/servizi' ? '' : path.replace('/servizi/', '');
+  const serviceFromPath = serviceSlugFromPath
+    ? SERVICES.find((s) => s.slug === serviceSlugFromPath)
+    : undefined;
+  if (path === '/servizi' || (isServiceRoute && (Boolean(cityFromPath) || Boolean(serviceFromPath)))) {
     const selectedService = cityFromPath
       ? SERVICES.find((s) => s.slug === 'seo-locale') || SERVICES[0]
-      : SERVICES.find((s) => s.slug === slug) || SERVICES[0];
+      : serviceFromPath || SERVICES[0];
 
     const hasExplicitCity = Boolean(cityFromPath) || resolvedCitySlug !== 'lugano';
 
@@ -969,69 +983,103 @@ export function resolveSeoMetadata(params: {
   }
 
   // 9. Home (/)
-  const homeTitles: Record<Language, string> = {
-    it: 'kreativalab — Digital Venture Studio & Agency | Lugano',
-    de: 'kreativalab — Digital Venture Studio & Agentur | Lugano',
-    fr: 'kreativalab — Venture Studio & Agence Digitale | Lugano',
-    en: 'kreativalab — Digital Venture Studio & Agency | Lugano',
+  if (path === '/' || path === '') {
+    const homeTitles: Record<Language, string> = {
+      it: 'kreativalab — Digital Venture Studio & Agency | Lugano',
+      de: 'kreativalab — Digital Venture Studio & Agentur | Lugano',
+      fr: 'kreativalab — Venture Studio & Agence Digitale | Lugano',
+      en: 'kreativalab — Digital Venture Studio & Agency | Lugano',
+    };
+    const homeDescs: Record<Language, string> = {
+      it: 'Venture Studio SaaS e Web Agency a Lugano: piattaforme B2B, siti veloci, SEO locale in Ticino e agenti AI vocali 24/7 per far crescere la tua impresa.',
+      de: 'SaaS Venture Studio & Webagentur in Lugano: B2B-Software, schnelle Websites, lokale SEO im Tessin und KI-Sprachagenten für Ihr Unternehmen.',
+      fr: 'Venture Studio SaaS & Agence Web à Lugano : logiciels B2B, sites rapides, SEO local au Tessin et agents vocaux IA 24/7 pour votre entreprise.',
+      en: 'SaaS Venture Studio & Web Agency in Lugano: B2B platforms, fast websites, Ticino local SEO, and 24/7 AI voice agents to grow your business.',
+    };
+
+    return {
+      title: clampText(homeTitles[lang], 60),
+      description: clampText(homeDescs[lang], 155),
+      canonicalUrl: buildCanonicalRouteUrl(origin, '/', lang),
+      ogType: 'website',
+      ogLocale,
+      ogLocaleAlternates,
+      ogImage,
+      ogImageAlt,
+      robots: 'index, follow',
+      hreflangs: [
+        {
+          hreflang: lang,
+          href: buildCanonicalRouteUrl(origin, '/', lang),
+        },
+        ...ALL_LANGS.filter((code) => code !== lang).map((code) => ({
+          hreflang: code,
+          href: buildCanonicalRouteUrl(origin, '/', code),
+        })),
+        {
+          hreflang: 'x-default',
+          href: buildCanonicalRouteUrl(origin, '/', 'it'),
+        },
+      ],
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          orgNode,
+          localBizNode,
+          {
+            '@type': 'WebSite',
+            '@id': `${origin}/#website`,
+            url: origin,
+            name: BUSINESS_INFO.combinedBrand,
+            inLanguage: ['it-CH', 'de-CH', 'fr-CH', 'en'],
+            publisher: { '@id': `${origin}/#organization` },
+          },
+          {
+            '@type': 'WebPage',
+            '@id': `${origin}/#webpage`,
+            url: buildCanonicalRouteUrl(origin, '/', lang),
+            name: homeTitles[lang],
+            description: homeDescs[lang],
+            isPartOf: { '@id': `${origin}/#website` },
+            about: { '@id': `${origin}/#organization` },
+            datePublished: '2024-01-15',
+            dateModified: '2026-12-14',
+            publishingPrinciples: `${origin}/editorial-policy`,
+          },
+        ],
+      },
+    };
+  }
+
+  // 10. 404 / Unknown path
+  const homeCanonicalUrl = buildCanonicalRouteUrl(origin, '/', 'it');
+  const notFoundTitles: Record<Language, string> = {
+    it: 'Pagina non trovata | Kreativalab',
+    de: 'Seite nicht gefunden | Kreativalab',
+    fr: 'Page introuvable | Kreativalab',
+    en: 'Page not found | Kreativalab',
   };
-  const homeDescs: Record<Language, string> = {
-    it: 'Venture Studio SaaS e Web Agency a Lugano: piattaforme B2B, siti veloci, SEO locale in Ticino e agenti AI vocali 24/7 per far crescere la tua impresa.',
-    de: 'SaaS Venture Studio & Webagentur in Lugano: B2B-Software, schnelle Websites, lokale SEO im Tessin und KI-Sprachagenten für Ihr Unternehmen.',
-    fr: 'Venture Studio SaaS & Agence Web à Lugano : logiciels B2B, sites rapides, SEO local au Tessin et agents vocaux IA 24/7 pour votre entreprise.',
-    en: 'SaaS Venture Studio & Web Agency in Lugano: B2B platforms, fast websites, Ticino local SEO, and 24/7 AI voice agents to grow your business.',
+  const notFoundDescs: Record<Language, string> = {
+    it: 'La pagina richiesta non esiste su kreativalab. Torna alla home o esplora i nostri servizi.',
+    de: 'Die angeforderte Seite existiert nicht auf kreativalab. Zur Startseite oder zu den Leistungen.',
+    fr: 'La page demandée n’existe pas sur kreativalab. Retour à l’accueil ou aux services.',
+    en: 'The requested page does not exist on kreativalab. Return home or explore our services.',
   };
 
   return {
-    title: clampText(homeTitles[lang], 60),
-    description: clampText(homeDescs[lang], 155),
-    canonicalUrl: buildCanonicalRouteUrl(origin, '/', lang),
+    title: clampText(notFoundTitles[lang], 60),
+    description: clampText(notFoundDescs[lang], 155),
+    canonicalUrl: homeCanonicalUrl,
     ogType: 'website',
     ogLocale,
     ogLocaleAlternates,
     ogImage,
     ogImageAlt,
-    robots: 'index, follow',
-    hreflangs: [
-      {
-        hreflang: lang,
-        href: buildCanonicalRouteUrl(origin, '/', lang),
-      },
-      ...ALL_LANGS.filter((code) => code !== lang).map((code) => ({
-        hreflang: code,
-        href: buildCanonicalRouteUrl(origin, '/', code),
-      })),
-      {
-        hreflang: 'x-default',
-        href: buildCanonicalRouteUrl(origin, '/', 'it'),
-      },
-    ],
+    robots: 'noindex, follow',
+    hreflangs: [],
     jsonLd: {
       '@context': 'https://schema.org',
-      '@graph': [
-        orgNode,
-        localBizNode,
-        {
-          '@type': 'WebSite',
-          '@id': `${origin}/#website`,
-          url: origin,
-          name: BUSINESS_INFO.combinedBrand,
-          inLanguage: ['it-CH', 'de-CH', 'fr-CH', 'en'],
-          publisher: { '@id': `${origin}/#organization` },
-        },
-        {
-          '@type': 'WebPage',
-          '@id': `${origin}/#webpage`,
-          url: buildCanonicalRouteUrl(origin, '/', lang),
-          name: homeTitles[lang],
-          description: homeDescs[lang],
-          isPartOf: { '@id': `${origin}/#website` },
-          about: { '@id': `${origin}/#organization` },
-          datePublished: '2024-01-15',
-          dateModified: '2026-12-14',
-          publishingPrinciples: `${origin}/editorial-policy`,
-        },
-      ],
+      '@graph': [orgNode],
     },
   };
 }

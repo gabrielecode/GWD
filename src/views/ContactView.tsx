@@ -132,12 +132,12 @@ export function ContactView({ lang, onNavigate }: ContactViewProps) {
               <div className="relative z-10 flex items-center justify-between text-xs font-mono text-[#57534E] dark:text-[#A8A29E]">
                 <span>Locarno · 35 min</span>
                 <a
-                  href="https://maps.google.com/?q=Lugano,+Switzerland"
+                  href={BUSINESS_INFO.gbpUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener"
                   className="text-[#0F766E] dark:text-[#2DD4BF] hover:underline"
                 >
-                  Google Maps ↗
+                  Vedi la scheda su Google
                 </a>
               </div>
             </div>

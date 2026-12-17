@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -8,7 +9,27 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 const SITE_URL = (process.env.VITE_SITE_URL || 'https://www.kreativalab.ch').replace(/\/$/, '');
 const LANGS = ['it', 'de', 'fr', 'en'];
-const TODAY = new Date().toISOString().slice(0, 10);
+const FALLBACK_LASTMOD = '2026-12-17';
+
+const lastModCache = new Map();
+function getGitLastMod(relFile) {
+  if (lastModCache.has(relFile)) return lastModCache.get(relFile);
+  let date = FALLBACK_LASTMOD;
+  try {
+    const out = execSync(`git log -1 --format=%cs -- ${relFile}`, {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) {
+      date = out;
+    }
+  } catch {
+    date = FALLBACK_LASTMOD;
+  }
+  lastModCache.set(relFile, date);
+  return date;
+}
 
 function escapeXml(value) {
   return value
@@ -58,39 +79,53 @@ function generateSitemap() {
   const localPageSlugs = extractLocalPages();
 
   const routes = [
-    { path: '/', changefreq: 'weekly', priority: '1.0' },
-    { path: '/prodotti', changefreq: 'weekly', priority: '0.9' },
+    { path: '/', changefreq: 'weekly', priority: '1.0', sourceFile: 'src/data/translations.ts' },
+    { path: '/prodotti', changefreq: 'weekly', priority: '0.9', sourceFile: 'src/data/projects.ts' },
     ...projects
       .filter((p) => p.engine === 'saas')
-      .map((p) => ({ path: `/prodotti/${p.slug}`, changefreq: 'monthly', priority: '0.8' })),
-    { path: '/lavori', changefreq: 'weekly', priority: '0.9' },
+      .map((p) => ({
+        path: `/prodotti/${p.slug}`,
+        changefreq: 'monthly',
+        priority: '0.8',
+        sourceFile: 'src/data/projects.ts',
+      })),
+    { path: '/lavori', changefreq: 'weekly', priority: '0.9', sourceFile: 'src/data/projects.ts' },
     ...projects
       .filter((p) => p.engine === 'agency')
-      .map((p) => ({ path: `/lavori/${p.slug}`, changefreq: 'monthly', priority: '0.8' })),
-    { path: '/servizi', changefreq: 'weekly', priority: '0.9' },
+      .map((p) => ({
+        path: `/lavori/${p.slug}`,
+        changefreq: 'monthly',
+        priority: '0.8',
+        sourceFile: 'src/data/projects.ts',
+      })),
+    { path: '/servizi', changefreq: 'weekly', priority: '0.9', sourceFile: 'src/data/services.ts' },
     ...serviceSlugs.map((slug) => ({
       path: `/servizi/${slug}`,
       changefreq: 'monthly',
       priority: '0.85',
+      sourceFile: 'src/data/services.ts',
     })),
     ...citySlugs.map((slug) => ({
       path: `/servizi/${slug}`,
       changefreq: 'monthly',
       priority: '0.85',
+      sourceFile: 'src/data/services.ts',
     })),
     ...localPageSlugs.map((slug) => ({
       path: `/servizi/${slug}`,
       changefreq: 'monthly',
       priority: '0.85',
       onlyIt: true,
+      sourceFile: 'src/data/localPages.ts',
     })),
-    { path: '/chi-siamo', changefreq: 'monthly', priority: '0.7' },
-    { path: '/editorial-policy', changefreq: 'monthly', priority: '0.6' },
-    { path: '/contatti', changefreq: 'monthly', priority: '0.8' },
+    { path: '/chi-siamo', changefreq: 'monthly', priority: '0.7', sourceFile: 'src/data/translations.ts' },
+    { path: '/editorial-policy', changefreq: 'monthly', priority: '0.6', sourceFile: 'src/data/translations.ts' },
+    { path: '/contatti', changefreq: 'monthly', priority: '0.8', sourceFile: 'src/data/translations.ts' },
   ];
 
   const urlBlocks = routes.flatMap((route) => {
     const langsToUse = route.onlyIt ? ['it'] : LANGS;
+    const lastmod = getGitLastMod(route.sourceFile);
     return langsToUse.map((currentLang) => {
       const loc = escapeXml(buildLangUrl(route.path, currentLang));
       const alternates = route.onlyIt
@@ -111,7 +146,7 @@ function generateSitemap() {
       return [
         '  <url>',
         `    <loc>${loc}</loc>`,
-        `    <lastmod>${TODAY}</lastmod>`,
+        `    <lastmod>${lastmod}</lastmod>`,
         `    <changefreq>${route.changefreq}</changefreq>`,
         `    <priority>${currentLang === 'it' ? route.priority : (Math.max(0.2, parseFloat(route.priority) - 0.1)).toFixed(1)}</priority>`,
         alternates,

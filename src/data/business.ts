@@ -13,7 +13,7 @@ export const BUSINESS_INFO = {
     { name: 'Gabriele', display: '078 934 07 02', e164: '+41789340702' },
     { name: 'Luigi', display: '076 441 13 59', e164: '+41764411359' },
   ],
-  gbpUrl: '[LINK_GBP]',
+  gbpUrl: 'https://share.google/yCxAHCQ0IG9WgUgxY',
   address: {
     locality: 'Lugano',
     region: 'TI',

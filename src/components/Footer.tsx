@@ -84,6 +84,16 @@ export function Footer({
                     </a>
                   </div>
                 ))}
+                <div>
+                  <a
+                    href={BUSINESS_INFO.gbpUrl}
+                    target="_blank"
+                    rel="noopener"
+                    className="hover:text-[#141210] dark:hover:text-[#FAFAF9] transition-colors"
+                  >
+                    Vedi la scheda su Google
+                  </a>
+                </div>
               </div>
             </address>
           </div>

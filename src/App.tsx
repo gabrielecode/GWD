@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useState, lazy, Suspense, MouseEvent } from 'react';
 import {
   CookiePreferences,
   Language,
@@ -6,7 +6,7 @@ import {
   TicinoCitySlug,
 } from './types/showcase';
 import { getProjectBySlug } from './data/projects';
-import { TICINO_CITIES } from './data/services';
+import { SERVICES, TICINO_CITIES } from './data/services';
 import { BUSINESS_INFO } from './data/business';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -188,6 +188,57 @@ function getBreadcrumbItems(currentPath: string, lang: Language): BreadcrumbItem
   return items;
 }
 
+function NotFoundView({
+  lang,
+  onNavigate,
+}: {
+  lang: Language;
+  onNavigate: (path: string) => void;
+}) {
+  const homeHref = lang === 'it' ? '/' : `/?lang=${lang}`;
+  const servicesHref = lang === 'it' ? '/servizi' : `/servizi?lang=${lang}`;
+
+  const handleNav = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(path);
+  };
+
+  return (
+    <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+      <div className="mx-auto max-w-xl rounded-3xl border border-[#E5E2DC] dark:border-[#292524] bg-white dark:bg-[#1C1917] p-8 sm:p-10 text-center space-y-6 shadow-sm dark:shadow-none">
+        <p className="font-mono text-xs uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
+          404
+        </p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#141210] dark:text-[#FAFAF9]">
+          Pagina non trovata
+        </h1>
+        <p className="text-sm sm:text-base text-[#57534E] dark:text-[#A8A29E]">
+          Il percorso richiesto non è disponibile. Torna alla home oppure esplora i nostri servizi.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <a
+            href={homeHref}
+            onClick={(e) => handleNav(e, '/')}
+            className="inline-flex items-center justify-center rounded-full bg-[#2DD4BF] px-5 py-2.5 text-sm font-semibold text-[#0C0A09] hover:opacity-90 transition-opacity min-h-[42px]"
+          >
+            Torna alla Home
+          </a>
+          <a
+            href={servicesHref}
+            onClick={(e) => handleNav(e, '/servizi')}
+            className="inline-flex items-center justify-center rounded-full border border-[#E5E2DC] dark:border-[#292524] bg-[#F8F7F4] dark:bg-[#0C0A09] px-5 py-2.5 text-sm font-semibold text-[#141210] dark:text-[#FAFAF9] hover:border-[#0F766E] dark:hover:border-[#2DD4BF] transition-colors min-h-[42px]"
+          >
+            Servizi
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   const initial = parseUrlState();
   const [currentPath, setCurrentPath] = useState<string>(initial.path);
@@ -335,7 +386,7 @@ export default function App() {
           />
         );
       }
-      return <ProductsHubView lang={lang} onNavigate={navigate} />;
+      return <NotFoundView lang={lang} onNavigate={navigate} />;
     }
 
     if (currentPath === '/lavori') {
@@ -354,7 +405,7 @@ export default function App() {
           />
         );
       }
-      return <WorksHubView lang={lang} onNavigate={navigate} />;
+      return <NotFoundView lang={lang} onNavigate={navigate} />;
     }
 
     const localPage = LOCAL_PAGES.find(
@@ -378,6 +429,10 @@ export default function App() {
     if (currentPath.startsWith('/servizi/')) {
       const rawSlug = currentPath.replace('/servizi/', '');
       const isCitySlug = TICINO_CITIES.some((c) => c.slug === rawSlug);
+      const isServiceSlug = SERVICES.some((s) => s.slug === rawSlug);
+      if (!isCitySlug && !isServiceSlug) {
+        return <NotFoundView lang={lang} onNavigate={navigate} />;
+      }
       const serviceSlug = isCitySlug ? 'seo-locale' : rawSlug;
       return (
         <ServicesView
@@ -458,15 +513,8 @@ export default function App() {
       return <AffiliatePortalView onNavigate={navigate} />;
     }
 
-    // Fallback to Home
-    return (
-      <HomeView
-        lang={lang}
-        activeFilter={filter}
-        onFilterChange={handleFilterChange}
-        onNavigate={navigate}
-      />
-    );
+    // Fallback 404
+    return <NotFoundView lang={lang} onNavigate={navigate} />;
   };
 
   return (

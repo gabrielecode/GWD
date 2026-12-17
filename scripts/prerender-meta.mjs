@@ -39,10 +39,57 @@ function extractItalianRoutes(sitemapXml) {
   return [...routes];
 }
 
-function applySeoToHtml(templateHtml, seo) {
+const MAIN_NAV_LINKS = [
+  { href: '/', label: 'Home' },
+  { href: '/prodotti', label: 'Prodotti SaaS' },
+  { href: '/lavori', label: 'Lavori e Casi Studio' },
+  { href: '/servizi', label: 'Servizi Web, SEO e AI' },
+  { href: '/chi-siamo', label: 'Chi siamo' },
+  { href: '/contatti', label: 'Contatti' },
+  { href: '/editorial-policy', label: 'Policy Editoriale' },
+];
+
+function buildStaticRootHtml(seo, localPage) {
+  const heading = localPage
+    ? localPage.h1
+    : seo.title.split('|')[0].split('—')[0].trim() || seo.title;
+
+  const navLinksHtml = MAIN_NAV_LINKS.map(
+    (link) =>
+      `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`
+  ).join('');
+
+  if (localPage) {
+    const sectionsHtml = (localPage.sections || [])
+      .map((sec) => {
+        const paragraphsHtml = (sec.paragraphs || [])
+          .map((p) => `<p>${escapeHtml(p)}</p>`)
+          .join('');
+        return `<section><h2>${escapeHtml(sec.h2)}</h2>${paragraphsHtml}</section>`;
+      })
+      .join('');
+
+    const faqsHtml =
+      localPage.faqs && localPage.faqs.length > 0
+        ? `<section><h2>Domande frequenti</h2>${localPage.faqs
+            .map(
+              (faq) =>
+                `<article><h3>${escapeHtml(faq.q)}</h3><p>${escapeHtml(faq.a)}</p></article>`
+            )
+            .join('')}</section>`
+        : '';
+
+    return `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(seo.description)}</p><p>${escapeHtml(localPage.intro)}</p>${sectionsHtml}${faqsHtml}<nav aria-label="Pagine principali"><ul>${navLinksHtml}</ul></nav></main>`;
+  }
+
+  return `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(seo.description)}</p><nav aria-label="Pagine principali"><ul>${navLinksHtml}</ul></nav></main>`;
+}
+
+function applySeoToHtml(templateHtml, seo, localPage) {
   const safeTitle = escapeHtml(seo.title);
   const safeDesc = escapeHtml(seo.description);
   const safeCanonical = escapeHtml(seo.canonicalUrl);
+  const safeRobots = escapeHtml(seo.robots || 'index, follow');
 
   let html = templateHtml;
 
@@ -54,6 +101,11 @@ function applySeoToHtml(templateHtml, seo) {
   html = html.replace(
     /<meta\s+name=["']description["'][\s\S]*?\/?>/i,
     () => `<meta name="description" content="${safeDesc}" />`
+  );
+
+  html = html.replace(
+    /<meta\s+name=["']robots["'][\s\S]*?\/?>/i,
+    () => `<meta name="robots" content="${safeRobots}" />`
   );
 
   html = html.replace(
@@ -107,6 +159,12 @@ function applySeoToHtml(templateHtml, seo) {
     );
   }
 
+  const staticRootHtml = buildStaticRootHtml(seo, localPage);
+  html = html.replace(
+    /<div\s+id=["']root["']\s*>[\s\S]*?<\/div>/i,
+    () => `<div id="root">${staticRootHtml}</div>`
+  );
+
   return html;
 }
 
@@ -126,6 +184,7 @@ async function run() {
     const routes = extractItalianRoutes(sitemapXml);
 
     const { resolveSeoMetadata } = await import('../src/utils/seo.ts');
+    const { LOCAL_PAGES } = await import('../src/data/localPages.ts');
 
     let count = 0;
     for (const routePath of routes) {
@@ -134,7 +193,10 @@ async function run() {
         lang: 'it',
         city: 'lugano',
       });
-      const renderedHtml = applySeoToHtml(templateHtml, seo);
+      const localPage = LOCAL_PAGES.find(
+        (p) => routePath === `/servizi/${p.slug}` || routePath === `/${p.slug}`
+      );
+      const renderedHtml = applySeoToHtml(templateHtml, seo, localPage);
 
       const targetPath =
         routePath === '/'

@@ -349,6 +349,7 @@ export function Header({
                 setServicesMenuOpen(false);
                 setLangMenuOpen(false);
               }}
+              aria-label={t.nav.affiliatePortal}
               aria-expanded={agentMenuOpen}
               aria-haspopup="menu"
               className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
@@ -605,6 +606,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => setMobileAgentOpen((prev) => !prev)}
+                aria-label={t.nav.affiliatePortal}
                 aria-expanded={mobileAgentOpen || isAgentSectionActive}
                 className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-base font-medium min-h-[44px] cursor-pointer ${
                   isAgentSectionActive
