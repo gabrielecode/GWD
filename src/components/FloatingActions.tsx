@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { MessageCircle, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { CookiePreferences, Language } from '../types/showcase';
 import { TRANSLATIONS } from '../data/translations';
+import { ConversionChatbot } from './ConversionChatbot';
 
 interface FloatingActionsProps {
   lang: Language;
@@ -28,17 +29,7 @@ export function FloatingActions({
 
   return (
     <>
-      {onNavigate && (
-        <button
-          type="button"
-          onClick={() => onNavigate('/contatti')}
-          aria-label={t.nav.ctaHeader}
-          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#E5E2DC] bg-white/95 text-[#141210] shadow-xl hover:border-[#0F766E] dark:border-[#292524] dark:bg-[#1C1917]/95 dark:text-[#FAFAF9] dark:shadow-2xl dark:hover:border-[#2DD4BF] px-4 py-2.5 text-xs sm:text-sm font-semibold backdrop-blur-xl transition-colors cursor-pointer min-h-[44px]"
-        >
-          <MessageCircle className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
-          <span className="whitespace-nowrap">{t.nav.contact}</span>
-        </button>
-      )}
+      <ConversionChatbot lang={lang} onNavigate={onNavigate} />
 
       {shouldShowBanner && (
         <aside

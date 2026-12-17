@@ -4,6 +4,7 @@ import process from 'node:process';
 import zlib from 'node:zlib';
 import express, { Request, Response, NextFunction } from 'express';
 import contactHandler from './api/contact.js';
+import chatHandler from './api/chat.js';
 import { createAffiliateRouter } from './server/router.js';
 
 const THEME_SCRIPT_HASH = 'sha256-z4gV2Sr3/wH1pcHIM37iNkbZVFKNvlkPyHiPE8No5VE=';
@@ -103,6 +104,19 @@ async function startServer() {
   // Existing contact endpoint
   app.post('/api/contact', express.json({ limit: '256kb' }), async (req, res) => {
     await contactHandler(
+      { method: req.method, body: req.body },
+      {
+        setHeader: (name, value) => res.setHeader(name, value),
+        status: (code) => ({
+          json: (payload) => res.status(code).json(payload),
+        }),
+      }
+    );
+  });
+
+  // FAQ & visitor conversion chatbot endpoint
+  app.post('/api/chat', express.json({ limit: '128kb' }), async (req, res) => {
+    await chatHandler(
       { method: req.method, body: req.body },
       {
         setHeader: (name, value) => res.setHeader(name, value),
